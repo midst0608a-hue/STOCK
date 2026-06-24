@@ -20,16 +20,35 @@ class GarchSimulator:
         if df.empty:
             raise ValueError(f"無法獲取標的代號 {symbol} 的數據，請檢查代號是否正確。")
             
-        # 整理欄位 (確保只取 Close 並轉為 1D 數值)
+        # 建立乾淨的 DataFrame 只包含 Close
+        new_df = pd.DataFrame(index=df.index)
+        
+        # 處理 MultiIndex 列 (如 yfinance v0.2.x 單一標的也可能用 MultiIndex)
         if isinstance(df.columns, pd.MultiIndex):
-            # yfinance 有時會回傳 MultiIndex
-            df = df['Close']
+            if 'Close' in df.columns.levels[0]:
+                close_df = df['Close']
+                if symbol in close_df.columns:
+                    new_df['Close'] = close_df[symbol]
+                else:
+                    new_df['Close'] = close_df.iloc[:, 0]
+            else:
+                raise ValueError(f"找不到 'Close' 欄位，請檢查數據格式。")
+        else:
+            if 'Close' in df.columns:
+                new_df['Close'] = df['Close']
+            else:
+                raise ValueError(f"找不到 'Close' 欄位，請檢查數據格式。")
+                
+        # 確保資料是數值型態並計算對數報酬率
+        new_df['Close'] = pd.to_numeric(new_df['Close'], errors='coerce')
+        new_df = new_df.dropna()
+        
+        if new_df.empty:
+            raise ValueError(f"處理後股價數據為空，請檢查時間區間與代號。")
             
-        # 計算對數報酬率
-        # log_return = ln(P_t / P_t-1)
-        df['Log_Return'] = np.log(df['Close'] / df['Close'].shift(1))
-        df = df.dropna()
-        return df
+        new_df['Log_Return'] = np.log(new_df['Close'] / new_df['Close'].shift(1))
+        new_df = new_df.dropna()
+        return new_df
 
     @staticmethod
     def fit_vt_garch(returns: np.ndarray) -> dict:

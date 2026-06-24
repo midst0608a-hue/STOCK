@@ -15,6 +15,77 @@ from simulation_engine import GarchSimulator
 from obsidian_connector import ObsidianConnector
 
 # ==========================================
+# 繪圖輔助函數 (信賴區間 Fan Chart)
+# ==========================================
+def plot_simulation(history_prices, simulated_paths, target_price=None, stop_loss_price=None):
+    """
+    繪製歷史收盤價與未來 GARCH 模擬路徑之信賴區間帶 (Fan Chart)
+    """
+    # 建立圖表
+    fig, ax = plt.subplots(figsize=(10, 5), dpi=300)
+    
+    # 歷史數據長度
+    hist_len = len(history_prices)
+    hist_idx = np.arange(-hist_len + 1, 1)
+    
+    # 繪製歷史股價
+    ax.plot(hist_idx, history_prices.values, color="#1E293B", linewidth=2, label="歷史收盤價")
+    
+    # 模擬天數與路徑
+    sim_days = simulated_paths.shape[0] - 1
+    sim_idx = np.arange(0, sim_days + 1)
+    
+    # 計算各分位數路徑
+    p10 = np.percentile(simulated_paths, 10, axis=1)
+    p25 = np.percentile(simulated_paths, 25, axis=1)
+    p50 = np.percentile(simulated_paths, 50, axis=1) # 中位數
+    p75 = np.percentile(simulated_paths, 75, axis=1)
+    p90 = np.percentile(simulated_paths, 90, axis=1)
+    
+    # 繪製信賴區間 (Fan Chart)
+    ax.fill_between(sim_idx, p10, p90, color="#3B82F6", alpha=0.1, label="10% - 90% 區間")
+    ax.fill_between(sim_idx, p25, p75, color="#2563EB", alpha=0.2, label="25% - 75% 區間")
+    
+    # 繪製中位數路徑
+    ax.plot(sim_idx, p50, color="#1D4ED8", linewidth=2.5, linestyle="--", label="模擬中位數")
+    
+    # 繪製幾條隨機路徑 (如 5 條)
+    for i in range(5):
+        ax.plot(sim_idx, simulated_paths[:, i], color="#64748B", alpha=0.3, linewidth=0.8, 
+                label="隨機模擬路徑" if i == 0 else "")
+        
+    # 繪製目標價與停損價
+    if target_price:
+        ax.axhline(target_price, color="#10B981", linestyle=":", linewidth=1.8, 
+                   label=f"目標價 ({target_price:,.2f})")
+    if stop_loss_price:
+        ax.axhline(stop_loss_price, color="#EF4444", linestyle=":", linewidth=1.8, 
+                   label=f"停損價 ({stop_loss_price:,.2f})")
+        
+    # 設定圖表樣式
+    ax.set_title("平行宇宙模擬價格路徑 (VT-GARCH-t)", fontsize=12, fontweight="bold", pad=12)
+    ax.set_xlabel("天數 (相對於今日)", fontsize=10)
+    ax.set_ylabel("價格", fontsize=10)
+    ax.grid(True, linestyle="--", alpha=0.5, color="#CBD5E1")
+    
+    # 調整 X 軸範圍
+    ax.set_xlim(-min(hist_len, 60), sim_days)
+    
+    # 圖例
+    ax.legend(loc="upper left", frameon=True, facecolor="#F8FAFC", edgecolor="#E2E8F0")
+    
+    # 邊框與格式化
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['left'].set_color('#94A3B8')
+    ax.spines['bottom'].set_color('#94A3B8')
+    ax.tick_params(colors='#475569')
+    
+    plt.tight_layout()
+    return fig
+
+
+# ==========================================
 # 頁面配置與精美 UI 樣式
 # ==========================================
 st.set_page_config(
@@ -471,13 +542,12 @@ with tab_monte:
     
     if symbol:
         try:
-            # 快速下載最後一天數據
-            ticker = yf.Ticker(symbol)
-            fast_df = ticker.history(period="5d")
-            if not fast_df.empty:
-                current_price_val = float(fast_df['Close'].iloc[-1])
+            # 快速下載最後一天數據 (用 robust 函數確保處理了 MultiIndex)
+            df_temp = GarchSimulator.fetch_stock_data(symbol, (datetime.now() - pd.Timedelta(days=15)).strftime("%Y-%m-%d"))
+            if not df_temp.empty:
+                current_price_val = float(df_temp['Close'].iloc[-1])
                 price_fetched = True
-        except:
+        except Exception as e:
             pass
             
     with st.container(border=True):
@@ -549,7 +619,9 @@ with tab_monte:
                     
                     st.success("✅ 隨機模擬運算完成！")
                 except Exception as e:
+                    import traceback
                     st.error(f"❌ 模擬運算出錯: {str(e)}")
+                    st.code(traceback.format_exc(), language="text")
                     
     # 顯示模擬結果
     if "sim_stats" in st.session_state:
