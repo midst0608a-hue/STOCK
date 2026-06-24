@@ -302,10 +302,13 @@ def call_gemini_with_retry(contents, config=None):
     backoff_base = 3
     last_error = None
     
+    # 決定使用的模型，如果有 429 降級邏輯
+    model_to_use = selected_model
+    
     for attempt in range(max_retries):
         try:
             response = client.models.generate_content(
-                model=selected_model,
+                model=model_to_use,
                 contents=contents,
                 config=config
             )
@@ -314,9 +317,22 @@ def call_gemini_with_retry(contents, config=None):
             last_error = e
             err_msg = str(e).upper()
             e_code = getattr(e, 'code', None)
+            
+            # 判斷是否為額度耗盡 (429 RESOURCE_EXHAUSTED)
+            is_quota_exhausted = (e_code == 429) or any(
+                ind in err_msg for ind in ["RESOURCE_EXHAUSTED", "LIMIT EXCEEDED", "QUOTA EXCEEDED", "QUOTA_EXCEEDED"]
+            )
+            
+            # 如果是 pro 模型且額度耗盡，自動降級到 flash 模型，不消耗額度且速度極快
+            if is_quota_exhausted and "pro" in model_to_use:
+                st.warning(f"⚠️ 偵測到模型 {model_to_use} 額度已達上限（或免費帳號受限，limit: 0）。系統已自動降級至高額度且穩定的 gemini-2.5-flash 模型進行查詢...")
+                model_to_use = "gemini-2.5-flash"
+                time.sleep(2)
+                continue
+                
             # 判斷是否為暫時性錯誤 (429 Rate Limit / 503 Overloaded)
             is_transient = (e_code in [429, 503]) or any(
-                ind in err_msg for ind in ["429", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "HIGH DEMAND", "TEMPORARY", "SPIKE", "OVERLOADED"]
+                ind in err_msg for ind in ["429", "503", "UNAVAILABLE", "HIGH DEMAND", "TEMPORARY", "SPIKE", "OVERLOADED"]
             )
             
             if is_transient and attempt < max_retries - 1:
