@@ -13,6 +13,10 @@ import urllib.parse
 # 載入自訂模組
 from simulation_engine import GarchSimulator
 from obsidian_connector import ObsidianConnector
+try:
+    from macro_tab import render_macro_tab
+except Exception:
+    render_macro_tab = None  # 總經分頁模組缺失時，原來 4 個分頁照常跑
 
 # ==========================================
 # 繪圖輔助函數 (信賴區間 Fan Chart)
@@ -281,11 +285,12 @@ st.markdown("<div class='gradient-text'>AI 智能量化投資分析與知識助�
 st.markdown("<div class='subtitle-text'>整合「平行宇宙隨機價格模擬」、「AI 視覺截圖術語解讀」、「聯網產業鏈反查地圖」與「Obsidian 知識庫連動」的全能投資工具。</div>", unsafe_allow_html=True)
 
 # 建立分頁
-tab_digest, tab_monte, tab_chain, tab_report = st.tabs([
+tab_digest, tab_monte, tab_chain, tab_report, tab_macro = st.tabs([
     "📄 知識消化與截圖解讀",
     "📊 平行宇宙機率模擬",
     "🔍 產業鏈供應鏈反查",
-    "✍️ 投資決策報告生成"
+    "✍️ 投資決策報告生成",
+    "📈 總經儀表板"
 ])
 
 # ==========================================
@@ -978,3 +983,12 @@ with tab_report:
             content=st.session_state.proposal_result,
             tags=["investment-proposal", report_symbol.replace(".", "_")]
         )
+
+# ==========================================
+# TAB 5: 📈 總經儀表板
+# ==========================================
+with tab_macro:
+    if render_macro_tab is not None:
+        render_macro_tab()
+    else:
+        st.warning("找不到 macro_tab.py，請確認 macro_tab.py、macro_snapshot.csv、options_pc.csv、m2_m1b.csv 和三張圖都在同一個資料夾。")
