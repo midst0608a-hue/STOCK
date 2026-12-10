@@ -22,12 +22,30 @@
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.font_manager import FontProperties
+from matplotlib.font_manager import FontProperties, fontManager
 import pandas as pd
 import os
 
-FONT = FontProperties(fname="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
-plt.rcParams["font.family"] = FONT.get_name()
+def _setup_cjk_font():
+    candidates = [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        r"C:\Windows\Fonts\msjh.ttc",
+        r"C:\Windows\Fonts\msyh.ttc",
+        r"C:\Windows\Fonts\mingliu.ttc",
+    ]
+    for fp in candidates:
+        if os.path.exists(fp):
+            try:
+                fontManager.addfont(fp)
+                prop = FontProperties(fname=fp)
+                plt.rcParams["font.family"] = [prop.get_name(), "Microsoft JhengHei", "DejaVu Sans"]
+                return prop
+            except Exception:
+                pass
+    plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC", "DejaVu Sans"]
+    return None
+
+FONT = _setup_cjk_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -119,11 +137,13 @@ def load_m2_data():
 def chart_pc():
     df = pd.DataFrame(load_pc_data(), columns=["日期", "賣權成交量", "買權成交量", "成交量P/C%", "賣權未平倉", "買權未平倉", "未平倉P/C%"])
     df["日期"] = pd.to_datetime(df["日期"])
-    df = df.sort_values("日期")
-    df["未平倉P/C差_百分點"] = df["未平倉P/C%"].diff()
-    df["成交量P/C差_百分點"] = df["成交量P/C%"].diff()
-    df.to_csv(os.path.join(BASE, "options_pc.csv"), index=False, encoding="utf-8-sig")
-    print("選擇權最新 2026/12/09：")
+    df = df.drop_duplicates(subset=["日期"], keep="last").sort_values("日期").reset_index(drop=True)
+    df["未平倉P/C差_百分點"] = df["未平倉P/C%"].diff().round(2)
+    df["成交量P/C差_百分點"] = df["成交量P/C%"].diff().round(2)
+    df_out = df.copy()
+    df_out["日期"] = df_out["日期"].dt.strftime("%Y-%m-%d")
+    df_out.to_csv(os.path.join(BASE, "options_pc.csv"), index=False, encoding="utf-8-sig")
+    print(f"選擇權最新 {df.iloc[-1]['日期'].strftime('%Y/%m/%d')}：")
     print(f"  未平倉 P/C {df.iloc[-1]['未平倉P/C%']:.2f}%，前一日 {df.iloc[-2]['未平倉P/C%']:.2f}%，差 {df.iloc[-1]['未平倉P/C差_百分點']:+.2f} 百分點")
     print(f"  成交量 P/C {df.iloc[-1]['成交量P/C%']:.2f}%，前一日 {df.iloc[-2]['成交量P/C%']:.2f}%，差 {df.iloc[-1]['成交量P/C差_百分點']:+.2f} 百分點")
 
@@ -151,10 +171,12 @@ def chart_pc():
 def chart_m2():
     df = pd.DataFrame(load_m2_data(), columns=["月份", "M1B年增率%", "M2年增率%", "M1B-M2_百分點"])
     df["月份"] = pd.to_datetime(df["月份"])
-    df = df.sort_values("月份")
-    df["M1B-M2差_百分點"] = df["M1B-M2_百分點"].diff()
-    df.to_csv(os.path.join(BASE, "m2_m1b.csv"), index=False, encoding="utf-8-sig")
-    print("M2-M1B 最新 2026-10：")
+    df = df.drop_duplicates(subset=["月份"], keep="last").sort_values("月份").reset_index(drop=True)
+    df["M1B-M2差_百分點"] = df["M1B-M2_百分點"].diff().round(2)
+    df_out = df.copy()
+    df_out["月份"] = df_out["月份"].dt.strftime("%Y-%m-%d")
+    df_out.to_csv(os.path.join(BASE, "m2_m1b.csv"), index=False, encoding="utf-8-sig")
+    print(f"M2-M1B 最新 {df.iloc[-1]['月份'].strftime('%Y-%m')}：")
     print(f"  M1B 年增率 {df.iloc[-1]['M1B年增率%']:.2f}%，M2 {df.iloc[-1]['M2年增率%']:.2f}%，M1B-M2 {df.iloc[-1]['M1B-M2_百分點']:+.2f} 百分點，前值 {df.iloc[-2]['M1B-M2_百分點']:+.2f}，差 {df.iloc[-1]['M1B-M2差_百分點']:+.2f} 百分點")
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6.0), sharex=True, gridspec_kw={"height_ratios":[3,2]})

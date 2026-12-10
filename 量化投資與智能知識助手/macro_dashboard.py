@@ -116,6 +116,16 @@ def main() -> None:
     ap.add_argument("--days", type=int, default=120)
     args = ap.parse_args()
 
+    old_by_ticker = {}
+    snap_csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "macro_snapshot.csv")
+    if os.path.exists(snap_csv_path):
+        try:
+            old_df = pd.read_csv(snap_csv_path, encoding="utf-8-sig")
+            for _, orow in old_df.iterrows():
+                old_by_ticker[str(orow["代號"]).strip()] = orow.to_dict()
+        except Exception:
+            pass
+
     rows: list[dict] = []
     print("總經儀表板 v1")
     print(f"抓取日期：{datetime.now().strftime('%Y-%m-%d %H:%M')}")
@@ -140,6 +150,9 @@ def main() -> None:
                 )
             except Exception as e:  # noqa: BLE001
                 print(f"{name} {ticker} 抓取失敗：{e}")
+                if ticker in old_by_ticker:
+                    print(f"  -> 沿用舊快照數值（日期 {old_by_ticker[ticker].get('日期', '未知')}），不編造數字")
+                    rows.append(old_by_ticker[ticker])
         print()
 
     # 台股加權的區間上下緣，單獨列出來方便對照

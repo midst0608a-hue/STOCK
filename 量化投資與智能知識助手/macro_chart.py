@@ -12,10 +12,28 @@ import yfinance as yf
 import pandas as pd
 import os
 
-from matplotlib.font_manager import FontProperties
-FONT_PATH = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
-FONT = FontProperties(fname=FONT_PATH)
-plt.rcParams["font.family"] = FONT.get_name()
+from matplotlib.font_manager import FontProperties, fontManager
+
+def _setup_cjk_font():
+    candidates = [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        r"C:\Windows\Fonts\msjh.ttc",
+        r"C:\Windows\Fonts\msyh.ttc",
+        r"C:\Windows\Fonts\mingliu.ttc",
+    ]
+    for fp in candidates:
+        if os.path.exists(fp):
+            try:
+                fontManager.addfont(fp)
+                prop = FontProperties(fname=fp)
+                plt.rcParams["font.family"] = [prop.get_name(), "Microsoft JhengHei", "DejaVu Sans"]
+                return prop
+            except Exception:
+                pass
+    plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "PingFang TC", "DejaVu Sans"]
+    return None
+
+FONT = _setup_cjk_font()
 plt.rcParams["axes.unicode_minus"] = False
 
 def make_chart(ticker="^TWII", name="台股加權", days=120, out=None):

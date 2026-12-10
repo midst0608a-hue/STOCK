@@ -1,0 +1,24 @@
+{
+  "date": "20261209",
+  "date_fmt": "2026/12/09",
+  "prev_date": null,
+  "prev_date_fmt": "首次快照（尚無前日對比）",
+  "weekly_contract": "202612W2",
+  "monthly_contract": "202612",
+  "weekly_stats": {
+    "max_put_strike": 38000,
+    "max_put_oi": 5182,
+    "max_call_strike": 40800,
+    "max_call_oi": 6452,
+    "put_total": 61528,
+    "call_total": 114335
+  },
+  "monthly_stats": {
+    "max_put_strike": 25200,
+    "max_put_oi": 4795,
+    "max_call_strike": 37900,
+    "max_call_oi": 3603,
+    "put_total": 38297,
+    "call_total": 52312
+  }
+}
