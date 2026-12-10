@@ -9,6 +9,7 @@
 import streamlit as st
 
 from macro_tab import render_macro_tab
+from topics_tab import render_topics_tab
 
 st.set_page_config(
     page_title="總經儀表板 — STOCK",
@@ -18,14 +19,15 @@ st.set_page_config(
 )
 
 st.markdown("## AI 智能量化投資分析與知識助手")
-st.markdown("測試版：只放第 5 個分頁「總經儀表板」，原來 4 個分頁不動。")
+st.markdown("測試版：第 5 個分頁「總經儀表板」和第 6 個分頁「市場話題」，原來 4 個分頁不動。")
 
-tab_digest, tab_monte, tab_chain, tab_report, tab_macro = st.tabs([
+tab_digest, tab_monte, tab_chain, tab_report, tab_macro, tab_topics = st.tabs([
     "📄 知識消化與截圖解讀",
     "📊 平行宇宙機率模擬",
     "🔍 產業鏈供應鏈反查",
     "✍️ 投資決策報告生成",
     "📈 總經儀表板",
+    "📰 市場話題",
 ])
 
 with tab_digest:
@@ -38,3 +40,5 @@ with tab_report:
     st.info("原來的第 4 個分頁，這裡是測試版，先放著不動。")
 with tab_macro:
     render_macro_tab()
+with tab_topics:
+    render_topics_tab()
