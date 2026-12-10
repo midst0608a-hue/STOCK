@@ -79,7 +79,7 @@ img{{width:100%;border-radius:8px;border:1px solid #e6ebef}}
 footer{{color:#5a6b7c;font-size:13px;line-height:1.7}}
 </style></head><body><div class="wrap">
 <header><h1>總經儀表板 v1 — 整合版</h1>
-<p>STOCK 專案｜快照日期 {snap_date}｜國際盤勢、區間上下緣、恐慌指標、選擇權、M2-M1B、匯率，全部在一頁。只呈現數據與位置，不構成買賣建議。</p></header>
+<p>STOCK 專案｜快照日期 {snap_date}｜國際盤勢、區間上下緣、恐慌指標、選擇權、M1B-M2、匯率，全部在一頁。只呈現數據與位置，不構成買賣建議。</p></header>
 
 <div class="cards">
 <div class="card"><div class="k">台股加權</div><div class="v">{float(twii['收盤']):,.2f}</div><div class="s">1 日 {float(twii['1日%']):+.2f}%｜20 日區間位置 {float(twii['區間位置%']):.1f}%<br>20 日高 {float(twii['20日高']):,.0f}／低 {float(twii['20日低']):,.0f}｜{twii_vs_sma}</div></div>
@@ -102,9 +102,9 @@ footer{{color:#5a6b7c;font-size:13px;line-height:1.7}}
 <p class="sub">來源：期交所 TAIFEX 官方 P/C 表，{pc_range}。上層折線圖、下層每日與前一日相比的差。做法：每天抓一次、補一列，差值自動算。注意：本機 VM 直接 POST 期交所下載端點 pcRatioDown 會逾時，之後在本地或 Antigravity 那邊跑會比較穩。</p>
 <img src="{img_b64(os.path.join(BASE, 'options_pc.png'))}" alt="台指選擇權 Put/Call 比圖"></section>
 
-<section><h2>4｜貨幣供給 M2-M1B</h2>
+<section><h2>4｜貨幣供給 M1B-M2</h2>
 <p class="sub">來源：中央銀行每月「金融情況」新聞稿，{m2_range}已補齊。M1B-M2 在 3 月衝到最高 2.04 後一路往下，7 月轉負，10 月 -0.04。每天抓也沒關係，沒出新月份時數值不變。</p>
-<img src="{img_b64(os.path.join(BASE, 'm2_m1b.png'))}" alt="貨幣供給 M2-M1B 圖"></section>
+<img src="{img_b64(os.path.join(BASE, 'm2_m1b.png'))}" alt="貨幣供給 M1B-M2 圖"></section>
 
 <footer><p>資料來源：yfinance（國際盤勢、VIX、匯率）、期交所 TAIFEX（選擇權 P/C）、中央銀行（M2、M1B）。更新頻率：日頻每日收盤後、月頻每月央行公布後。檔案來源：macro_snapshot.csv、twii_bollinger.png、options_pc.csv、m2_m1b.csv。組裝程式：build_macro_dashboard.py。</p>
 <p>下一步：這一頁已放進 Streamlit App（第 5 個分頁，GitHub main 上有），市場話題是第 6 個分頁。每天早上自動重抓更新，選擇權 P/C 與 M2 需另外補資料時會在每日訊息中註明。</p></footer>

@@ -176,7 +176,7 @@ def chart_m2():
     df_out = df.copy()
     df_out["月份"] = df_out["月份"].dt.strftime("%Y-%m-%d")
     df_out.to_csv(os.path.join(BASE, "m2_m1b.csv"), index=False, encoding="utf-8-sig")
-    print(f"M2-M1B 最新 {df.iloc[-1]['月份'].strftime('%Y-%m')}：")
+    print(f"M1B-M2 最新 {df.iloc[-1]['月份'].strftime('%Y-%m')}：")
     print(f"  M1B 年增率 {df.iloc[-1]['M1B年增率%']:.2f}%，M2 {df.iloc[-1]['M2年增率%']:.2f}%，M1B-M2 {df.iloc[-1]['M1B-M2_百分點']:+.2f} 百分點，前值 {df.iloc[-2]['M1B-M2_百分點']:+.2f}，差 {df.iloc[-1]['M1B-M2差_百分點']:+.2f} 百分點")
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6.0), sharex=True, gridspec_kw={"height_ratios":[3,2]})
@@ -184,7 +184,7 @@ def chart_m2():
     ax1.plot(df["月份"], df["M2年增率%"], color="#e67e22", linewidth=1.8, marker="s", label="M2 年增率 %")
     ax1.plot(df["月份"], df["M1B-M2_百分點"], color="#7e57c2", linewidth=1.6, marker="^", label="M1B-M2 百分點")
     ax1.axhline(0, color="gray", linewidth=1, linestyle="--", alpha=0.7)
-    ax1.set_title("貨幣供給 M2-M1B — 每月與前值相比（每天抓，沒新月時不變）", fontsize=13, weight="bold", pad=10)
+    ax1.set_title("貨幣供給 M1B-M2 — 每月與前值相比（每天抓，沒新月時不變）", fontsize=13, weight="bold", pad=10)
     ax1.set_ylabel("年增率 % / 百分點", fontsize=10)
     ax1.grid(True, alpha=0.25)
     ax1.legend(fontsize=9, loc="upper left")
