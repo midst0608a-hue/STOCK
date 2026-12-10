@@ -35,6 +35,12 @@ def main():
     twii = next(r for r in snap if "台股加權" in r["名稱"])
     vix = next(r for r in snap if "VIX" in r["名稱"])
     usdtwd = next(r for r in snap if "美元兌台幣" in r["名稱"])
+    dxy = next(r for r in snap if "美元指數" in r["名稱"])
+    jpy = next(r for r in snap if "美元兌日圓" in r["名稱"])
+    snap_date = max(r["日期"] for r in snap)  # 快照日期＝各市場最新收盤日中最晚者
+    pc_range = f"{pc[0]['日期']}–{pc[-1]['日期']}，共 {len(pc)} 個交易日"
+    m2_range = f"{m2[0]['月份'][:7]} 至 {m2[-1]['月份'][:7]}，共 {len(m2)} 個月"
+    twii_vs_sma = "在月線之上" if twii["在月線之上"] == "True" else "在月線之下"
 
     # 表格列
     rows_html = ""
@@ -73,12 +79,12 @@ img{{width:100%;border-radius:8px;border:1px solid #e6ebef}}
 footer{{color:#5a6b7c;font-size:13px;line-height:1.7}}
 </style></head><body><div class="wrap">
 <header><h1>總經儀表板 v1 — 整合版</h1>
-<p>STOCK 專案｜快照日期 2026-12-10｜國際盤勢、區間上下緣、恐慌指標、選擇權、M2-M1B、匯率，全部在一頁。只呈現數據與位置，不構成買賣建議。</p></header>
+<p>STOCK 專案｜快照日期 {snap_date}｜國際盤勢、區間上下緣、恐慌指標、選擇權、M2-M1B、匯率，全部在一頁。只呈現數據與位置，不構成買賣建議。</p></header>
 
 <div class="cards">
-<div class="card"><div class="k">台股加權</div><div class="v">{float(twii['收盤']):,.2f}</div><div class="s">1 日 {float(twii['1日%']):+.2f}%｜20 日區間位置 {float(twii['區間位置%']):.1f}%<br>20 日高 {float(twii['20日高']):,.0f}／低 {float(twii['20日低']):,.0f}｜在月線之下</div></div>
+<div class="card"><div class="k">台股加權</div><div class="v">{float(twii['收盤']):,.2f}</div><div class="s">1 日 {float(twii['1日%']):+.2f}%｜20 日區間位置 {float(twii['區間位置%']):.1f}%<br>20 日高 {float(twii['20日高']):,.0f}／低 {float(twii['20日低']):,.0f}｜{twii_vs_sma}</div></div>
 <div class="card"><div class="k">VIX 恐慌指數</div><div class="v">{float(vix['收盤']):.2f}</div><div class="s">1 日 {float(vix['1日%']):+.2f}%｜20 日 {float(vix['20日%']):+.2f}%<br>20 日區間位置 {float(vix['區間位置%']):.1f}%</div></div>
-<div class="card"><div class="k">美元兌台幣</div><div class="v">{float(usdtwd['收盤']):.2f}</div><div class="s">1 日 {float(usdtwd['1日%']):+.2f}%｜區間位置 {float(usdtwd['區間位置%']):.1f}%<br>美元指數 104.68｜美元兌日圓 161.09</div></div>
+<div class="card"><div class="k">美元兌台幣</div><div class="v">{float(usdtwd['收盤']):.2f}</div><div class="s">1 日 {float(usdtwd['1日%']):+.2f}%｜區間位置 {float(usdtwd['區間位置%']):.1f}%<br>美元指數 {float(dxy['收盤']):.2f}｜美元兌日圓 {float(jpy['收盤']):.2f}</div></div>
 <div class="card"><div class="k">台指選 未平倉 P/C（{pc_last['日期']}）</div><div class="v">{float(pc_last['未平倉P/C%']):.2f}%</div><div class="s">前一日 {float(pc_prev['未平倉P/C%']):.2f}%，差 {float(pc_last['未平倉P/C差_百分點']):+.2f} 個百分點<br>成交量 P/C {float(pc_last['成交量P/C%']):.2f}%，差 {float(pc_last['成交量P/C差_百分點']):+.2f} 個百分點</div></div>
 <div class="card"><div class="k">M1B-M2（{m2_last['月份'][:7]}）</div><div class="v">{float(m2_last['M1B-M2_百分點']):+.2f} 個百分點</div><div class="s">M1B {float(m2_last['M1B年增率%']):.2f}%｜M2 {float(m2_last['M2年增率%']):.2f}%<br>與前月差 {float(m2_last['M1B-M2差_百分點']):+.2f} 個百分點（前值 {float(m2_prev['M1B-M2_百分點']):+.2f}）</div></div>
 </div>
@@ -93,15 +99,15 @@ footer{{color:#5a6b7c;font-size:13px;line-height:1.7}}
 <img src="{img_b64(os.path.join(BASE, 'twii_bollinger.png'))}" alt="台股加權布林軌道日線圖"></section>
 
 <section><h2>3｜台指選擇權 Put/Call 比</h2>
-<p class="sub">來源：期交所 TAIFEX 官方 P/C 表，2026/11/10–2026/12/9 共 22 個交易日。上層折線圖、下層每日與前一日相比的差。做法：每天抓一次、補一列，差值自動算。注意：本機 VM 直接 POST 期交所下載端點 pcRatioDown 會逾時，之後在本地或 Antigravity 那邊跑會比較穩。</p>
+<p class="sub">來源：期交所 TAIFEX 官方 P/C 表，{pc_range}。上層折線圖、下層每日與前一日相比的差。做法：每天抓一次、補一列，差值自動算。注意：本機 VM 直接 POST 期交所下載端點 pcRatioDown 會逾時，之後在本地或 Antigravity 那邊跑會比較穩。</p>
 <img src="{img_b64(os.path.join(BASE, 'options_pc.png'))}" alt="台指選擇權 Put/Call 比圖"></section>
 
 <section><h2>4｜貨幣供給 M2-M1B</h2>
-<p class="sub">來源：中央銀行每月「金融情況」新聞稿，2026-01 至 2026-10 已補齊連續 10 個月（3 月 M1B 7.83%／M2 5.79%／差 +2.04，4 月 +1.80，5 月 +1.73，6 月 +1.27）。M1B-M2 在 3 月衝到最高 2.04 後一路往下，7 月轉負，10 月 -0.04。每天抓也沒關係，沒出新月份時數值不變。</p>
+<p class="sub">來源：中央銀行每月「金融情況」新聞稿，{m2_range}已補齊。M1B-M2 在 3 月衝到最高 2.04 後一路往下，7 月轉負，10 月 -0.04。每天抓也沒關係，沒出新月份時數值不變。</p>
 <img src="{img_b64(os.path.join(BASE, 'm2_m1b.png'))}" alt="貨幣供給 M2-M1B 圖"></section>
 
 <footer><p>資料來源：yfinance（國際盤勢、VIX、匯率）、期交所 TAIFEX（選擇權 P/C）、中央銀行（M2、M1B）。更新頻率：日頻每日收盤後、月頻每月央行公布後。檔案來源：macro_snapshot.csv、twii_bollinger.png、options_pc.csv、m2_m1b.csv。組裝程式：build_macro_dashboard.py。</p>
-<p>下一步（待用戶決定）：把這一頁放進 Streamlit App、或寫成給 Antigravity 的需求文件（docs/SPEC-macro-dashboard.md）讓它照著實作。</p></footer>
+<p>下一步：這一頁已放進 Streamlit App（第 5 個分頁，GitHub main 上有），市場話題是第 6 個分頁。每天早上自動重抓更新，選擇權 P/C 與 M2 需另外補資料時會在每日訊息中註明。</p></footer>
 </div></body></html>
 """
     out = os.path.join(BASE, "macro_dashboard_integrated.html")

@@ -77,8 +77,47 @@ M2_DATA = [
     ("2026-10", 7.08, 7.11, -0.04),
 ]
 
+def load_pc_data():
+    """優先讀 options_pc.csv（每日補列後的新數據），讀不到才用程式內建 PC_DATA。
+
+    這是為了讓本地每日更新可以只補 CSV 就好，不用再改程式碼。
+    CSV 欄位：日期,賣權成交量,買權成交量,成交量P/C%,賣權未平倉,買權未平倉,未平倉P/C%
+    （後面兩欄每日差由 chart_pc() 重新算，不讀舊值）。
+    """
+    csv_path = os.path.join(BASE, "options_pc.csv")
+    cols = ["日期", "賣權成交量", "買權成交量", "成交量P/C%", "賣權未平倉", "買權未平倉", "未平倉P/C%"]
+    if os.path.exists(csv_path):
+        try:
+            df = pd.read_csv(csv_path, encoding="utf-8-sig")
+            if all(c in df.columns for c in cols):
+                rows = [tuple(r) for r in df[cols].values.tolist()]
+                if rows:
+                    print(f"[讀取] options_pc.csv：{len(rows)} 列，{rows[0][0]} 至 {rows[-1][0]}")
+                    return rows
+        except Exception as exc:
+            print(f"[警告] 讀取 options_pc.csv 失敗，改用程式內建資料：{exc}")
+    return PC_DATA
+
+
+def load_m2_data():
+    """優先讀 m2_m1b.csv（央行新月份補列後的新數據），讀不到才用程式內建 M2_DATA。"""
+    csv_path = os.path.join(BASE, "m2_m1b.csv")
+    cols = ["月份", "M1B年增率%", "M2年增率%", "M1B-M2_百分點"]
+    if os.path.exists(csv_path):
+        try:
+            df = pd.read_csv(csv_path, encoding="utf-8-sig")
+            if all(c in df.columns for c in cols):
+                rows = [tuple(r) for r in df[cols].values.tolist()]
+                if rows:
+                    print(f"[讀取] m2_m1b.csv：{len(rows)} 個月，{rows[0][0]} 至 {rows[-1][0]}")
+                    return rows
+        except Exception as exc:
+            print(f"[警告] 讀取 m2_m1b.csv 失敗，改用程式內建資料：{exc}")
+    return M2_DATA
+
+
 def chart_pc():
-    df = pd.DataFrame(PC_DATA, columns=["日期","賣權成交量","買權成交量","成交量P/C%","賣權未平倉","買權未平倉","未平倉P/C%"])
+    df = pd.DataFrame(load_pc_data(), columns=["日期", "賣權成交量", "買權成交量", "成交量P/C%", "賣權未平倉", "買權未平倉", "未平倉P/C%"])
     df["日期"] = pd.to_datetime(df["日期"])
     df = df.sort_values("日期")
     df["未平倉P/C差_百分點"] = df["未平倉P/C%"].diff()
@@ -110,7 +149,7 @@ def chart_pc():
     return out
 
 def chart_m2():
-    df = pd.DataFrame(M2_DATA, columns=["月份","M1B年增率%","M2年增率%","M1B-M2_百分點"])
+    df = pd.DataFrame(load_m2_data(), columns=["月份", "M1B年增率%", "M2年增率%", "M1B-M2_百分點"])
     df["月份"] = pd.to_datetime(df["月份"])
     df = df.sort_values("月份")
     df["M1B-M2差_百分點"] = df["M1B-M2_百分點"].diff()
