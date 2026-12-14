@@ -19,15 +19,17 @@
   只列「二家以上不同媒體報導同一件事」的話題。
   CMoney 熱門討論只當熱度候選，不算媒體確認；
   優分析算一間媒體；Instagram @moneyinallday 限動僅補充，
-  公開頁面抓不到，本次未取得，不列入確認。
-資料來源：topics_YYYY-MM-DD.md（人工查證後寫入），
-  本次為 topics_2026-12-10.md，7 則通過確認。
+  公開頁面抓不到時不列入確認。
+資料來源：同資料夾最新的 topics_YYYY-MM-DD.md。
+  摘要卡片與完整清單都由該檔即時產生，不再寫死日期或標題，
+  每晚新版話題推上來後，重新整理本頁即自動換版。
 只呈現話題與來源，不做投資建議。
 """
 from __future__ import annotations
 
 import glob
 import os
+import re
 
 import streamlit as st
 
@@ -39,7 +41,46 @@ def _latest_topics_md() -> str | None:
     return files[-1] if files else None
 
 
-def render_topics_tab(date: str = "2026-12-10") -> None:
+def _parse_topic_cards(md_text: str) -> list[tuple[str, str]]:
+    """從通過確認區段的 ### 標題與相關股票/摘要產生摘要卡片。
+
+    只取「通過二家以上媒體確認」區段內的編號標題；候選未通過
+    區段不進卡片。格式不符時回傳空清單，畫面只顯示完整清單。
+    """
+    confirmed = md_text
+    start = md_text.find("通過二家以上媒體確認")
+    if start != -1:
+        confirmed = md_text[start:]
+    for marker in ("\n## 候選", "\n## 本週行事曆", "\n## 方法"):
+        end = confirmed.find(marker)
+        if end != -1:
+            confirmed = confirmed[:end]
+
+    cards: list[tuple[str, str]] = []
+    blocks = re.split(r"(?m)^###\s+", confirmed)[1:]
+    for block in blocks:
+        lines = block.strip().splitlines()
+        if not lines:
+            continue
+        title = lines[0].strip()
+        if not re.match(r"\d+[.、]", title):
+            continue
+        stocks = ""
+        summary = ""
+        for line in lines[1:]:
+            m = re.match(r"-\s*\*\*相關股票\*\*[：:]\s*(.+)", line.strip())
+            if m:
+                stocks = m.group(1).strip()
+            m = re.match(r"-\s*\*\*一句話摘要\*\*[：:]\s*(.+)", line.strip())
+            if m:
+                summary = m.group(1).strip()
+        body = "｜".join(part for part in (stocks, summary) if part)
+        cards.append((title, body))
+    return cards
+
+
+def render_topics_tab(date: str | None = None) -> None:
+    # date 參數保留相容舊呼叫；實際顯示以最新 topics 檔為準。
     st.markdown("### 📰 市場話題")
     st.markdown(
         "近一日市場話題，只列二家以上不同媒體報導同一件事的。"
@@ -47,30 +88,37 @@ def render_topics_tab(date: str = "2026-12-10") -> None:
         "只呈現話題與來源，不做投資建議。"
     )
 
-    # ---- 7 則摘要卡片（2026-12-10 已查證）----
-    topics = [
-        ("1. 博通上修 AI 營收展望", "AVGO｜Q4 營收年增 97%，AI 營收年增 245%，2027 AI 展望上修至 1,250 億美元"),
-        ("2. 輝達補交季報", "NVDA｜台灣出貨複查恐面臨重大罰款，黃仁勳年薪降至 1 美元"),
-        ("3. 台積電除息秒填息", "2330｜除息 7 元秒填息，下午 13:30 公布 11 月營收（整理時尚未公布）"),
-        ("4. 貨櫃三雄 11 月營收", "2603 / 2609 / 2615｜年增均逾六成，長榮 507.25 億、年增 83.57%"),
-        ("5. 緯創營收創高", "3231｜11 月 5,608 億、年增 99.86%，創單月新高"),
-        ("6. 台玻創新高攻漲停", "1802｜11 月 56.83 億、年增 57.58%，創單月新高"),
-        ("7. 工業電腦族群報捷", "2395 / 6166 等｜研華 11 月年增 97.54%，凌華創新高"),
-    ]
-    for title, summary in topics:
-        with st.container(border=True):
-            st.markdown(f"**{title}**")
-            st.markdown(summary)
+    md_path = _latest_topics_md()
+    if not md_path:
+        st.warning("找不到 topics_YYYY-MM-DD.md，請先完成二家媒體確認並寫入當天話題檔。")
+        return
+
+    with open(md_path, encoding="utf-8") as f:
+        md_text = f.read()
+
+    filename = os.path.basename(md_path)
+    m = re.search(r"(\d{4}-\d{2}-\d{2})", filename)
+    file_date = m.group(1) if m else "未知日期"
+
+    cards = _parse_topic_cards(md_text)
+    if cards:
+        st.caption(f"最新版：{filename}（{file_date}），共 {len(cards)} 則通過二家媒體確認。")
+        for title, summary in cards:
+            with st.container(border=True):
+                st.markdown(f"**{title}**")
+                if summary:
+                    st.markdown(summary)
+    else:
+        st.caption(f"最新版：{filename}（{file_date}）。")
 
     st.markdown("---")
     st.markdown("#### 📄 完整清單（含媒體來源連結）")
-    md_path = _latest_topics_md()
-    if md_path:
-        with open(md_path, encoding="utf-8") as f:
-            st.markdown(f.read())
-        st.caption(f"來源檔案：{os.path.basename(md_path)}｜資料截至 2026-12-10 約 13:15 台北時間。")
-    else:
-        st.warning("找不到 topics_YYYY-MM-DD.md，請先跑 topics_prototype.py 並完成人工二家媒體確認。")
+    st.markdown(md_text)
+    st.caption(f"來源檔案：{filename}｜話題日期 {file_date}。")
 
     st.markdown("---")
-    st.caption("更新方式：每天跑 python3 topics_prototype.py 產出候選，人工做二家媒體確認後寫進 topics_YYYY-MM-DD.md，重新整理本頁即可。未通過的候選（鴻海、Nscale、航空等）列在完整清單下方，不進上面 7 則。")
+    st.caption(
+        "更新方式：每晚約 20:17 由 Muse 整理當天通過二家媒體確認的話題、"
+        "推上 GitHub；本地 21:45 整合 pull 後寫入 Excel，"
+        "本頁重新整理即顯示最新版。未通過的候選列在完整清單下方，不進摘要卡片。"
+    )
