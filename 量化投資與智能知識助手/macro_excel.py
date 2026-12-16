@@ -285,12 +285,21 @@ def load_tw_market_suffix_map() -> dict[str, str]:
     return smap
 
 
+def _find_overview_header_row(ws, max_scan: int = 6) -> int:
+    for r in range(1, min(ws.max_row, max_scan) + 1):
+        vals = [str(ws.cell(r, c).value or "").strip() for c in range(1, min(ws.max_column, 25) + 1)]
+        if "股票名稱" in vals:
+            return r
+    return 1
+
+
 def extract_red_green_stocks(wb) -> list[tuple[str, str, str]]:
     """從雷達 Excel「總覽看板」擷取即時訊號為 🔴合買 與 🟢合賣（含 [MACD]）的股票。"""
     if "總覽看板" not in wb.sheetnames:
         return []
     ws = wb["總覽看板"]
-    headers = [str(ws.cell(1, c).value or "").strip() for c in range(1, ws.max_column + 1)]
+    hdr_row = _find_overview_header_row(ws)
+    headers = [str(ws.cell(hdr_row, c).value or "").strip() for c in range(1, ws.max_column + 1)]
     try:
         name_col = headers.index("股票名稱") + 1
         sig_col = headers.index("即時訊號") + 1
@@ -299,7 +308,7 @@ def extract_red_green_stocks(wb) -> list[tuple[str, str, str]]:
 
     targets: list[tuple[str, str, str]] = []
     seen = set()
-    for r in range(2, ws.max_row + 1):
+    for r in range(hdr_row + 1, ws.max_row + 1):
         stock_name = str(ws.cell(r, name_col).value or "").strip()
         sig = str(ws.cell(r, sig_col).value or "").strip()
         if not stock_name or not sig:
@@ -694,6 +703,71 @@ def write_red_green_bollinger_sheet(wb) -> str:
     return f"紅綠選股布林分析：{msg}"
 
 
+def inject_briefing_banner_to_overview(wb, date_compact: str, daily_url: str, archive_url: str) -> None:
+    """在「總覽看板」第 1 列插入（或更新）醒目可點擊的「一頁式互動戰情日報網頁版」超連結橫幅，並同步平移 K 線圖錨點與列高。"""
+    if "總覽看板" not in wb.sheetnames:
+        return
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    ws = wb["總覽看板"]
+    d_pretty = f"{date_compact[:4]}/{date_compact[4:6]}/{date_compact[6:]}"
+    already_has_banner = "互動戰情日報" in str(ws.cell(1, 1).value or "")
+
+    if not already_has_banner:
+        old_max_row = ws.max_row
+        # 備份原本各列高度，insert_rows 後精準還原（確保每檔股票 K 線圖列高 65 不走位）
+        old_heights = {r: ws.row_dimensions[r].height for r in range(1, old_max_row + 1) if ws.row_dimensions[r].height is not None}
+
+        ws.insert_rows(1, amount=1)
+
+        # 同步平移所有內嵌 K 線圖片的 TwoCellAnchor / OneCellAnchor 列號
+        for im in getattr(ws, "_images", []):
+            try:
+                if hasattr(im.anchor, "_from") and im.anchor._from is not None:
+                    im.anchor._from.row += 1
+                if hasattr(im.anchor, "to") and im.anchor.to is not None:
+                    im.anchor.to.row += 1
+            except Exception:
+                pass
+
+        for r in range(old_max_row, 0, -1):
+            if r in old_heights:
+                ws.row_dimensions[r + 1].height = old_heights[r]
+
+    # 確保合併儲存格乾淨無重複衝突
+    for rng in list(ws.merged_cells.ranges):
+        if rng.min_row == 1 and rng.max_row == 1:
+            ws.unmerge_cells(str(rng))
+
+    ws.row_dimensions[1].height = 34
+    ws.merge_cells("A1:M1")
+    ws.merge_cells("N1:S1")
+
+    navy_fill = PatternFill("solid", fgColor="142841")
+    blue_fill = PatternFill("solid", fgColor="1F4E78")
+    gold_side = Side(style="medium", color="F59E0B")
+    banner_border = Border(top=gold_side, bottom=gold_side, left=gold_side, right=gold_side)
+
+    c_main = ws.cell(1, 1, f"🌐 點此開啟【{d_pretty} 每日互動戰情日報網頁版】（籌碼 × 總經 × 選擇權 × 市場觀點｜電腦/手機皆可直接閱讀） ↗")
+    c_main.hyperlink = daily_url
+    c_main.font = Font(name="Microsoft JhengHei", size=12, bold=True, color="FDE68A", underline="single")
+    c_main.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+
+    c_arch = ws.cell(1, 14, "📅 開啟歷日日報總覽 / 最新版 ↗")
+    c_arch.hyperlink = archive_url
+    c_arch.font = Font(name="Microsoft JhengHei", size=11, bold=True, color="FFFFFF", underline="single")
+    c_arch.alignment = Alignment(horizontal="center", vertical="center")
+
+    for col in range(1, 14):
+        cell = ws.cell(1, col)
+        cell.fill = navy_fill
+        cell.border = banner_border
+    for col in range(14, 20):
+        cell = ws.cell(1, col)
+        cell.fill = blue_fill
+        cell.border = banner_border
+
+
 def sync_copy(excel_path: str) -> list[str]:
     """複製一份到工作目錄與雲端硬碟同步資料夾（跟 radar_v3.py 相同邏輯）。"""
     user_home = os.path.expanduser("~")
@@ -845,19 +919,56 @@ def main() -> int:
     # 2.6 紅綠選股布林分析
     log(write_red_green_bollinger_sheet(wb))
 
-    # 存檔（防檔案被 Excel 開著佔用）
+    # 2.7 在「總覽看板」第 1 列塞入一頁式互動戰情日報網頁版超連結（須於 wb.save 前執行，避免 openpyxl 重複存圖關閉串流）
+    m_fn_date = re.search(r"(\d{8})", os.path.basename(excel_path))
+    date_compact = m_fn_date.group(1) if m_fn_date else args.date
+    pages_base = "https://midst0608a-hue.github.io/STOCK"
+    daily_url = f"{pages_base}/daily/{date_compact}.html"
+    archive_url = f"{pages_base}/archive.html"
+    inject_briefing_banner_to_overview(wb, date_compact, daily_url, archive_url)
+
+    # 原子存檔（先寫暫存檔再取代，防原檔被 Excel 佔用或寫入中斷損毀）
+    tmp_path = excel_path + ".tmp.xlsx"
     try:
-        wb.save(excel_path)
-        saved_path = excel_path
-    except PermissionError:
-        alt = excel_path.replace(".xlsx", "_最新.xlsx") if "_最新.xlsx" not in excel_path else excel_path.replace(".xlsx", "_整合.xlsx")
-        wb.save(alt)
-        saved_path = alt
-        log(f"[提醒] 原檔被 Excel 開著佔用，改存為：{alt}")
+        wb.save(tmp_path)
+        try:
+            os.replace(tmp_path, excel_path)
+            saved_path = excel_path
+        except PermissionError:
+            alt = excel_path.replace(".xlsx", "_最新.xlsx") if "_最新.xlsx" not in excel_path else excel_path.replace(".xlsx", "_整合.xlsx")
+            os.replace(tmp_path, alt)
+            saved_path = alt
+            log(f"[提醒] 原檔被 Excel 開著佔用，改存為：{alt}")
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
 
-    log(f"✅ 已完成寫入 6 個總經與整合分頁：{saved_path}")
+    log(f"✅ 已完成寫入 6 個總經與整合分頁＋總覽看板網頁超連結：{saved_path}")
 
-    # 同步複製至工作目錄、OneDrive 與 Google Drive
+    # 步驟 5.5：由整合後的 Excel 產出「每日一頁式互動戰情日報 HTML」並發佈至 GitHub Pages (docs/)
+    try:
+        import build_daily_briefing as bdb
+
+        html_str, b_meta = bdb.build_briefing_html(saved_path)
+        pub = bdb.publish_briefing_to_docs(html_str, b_meta["date"], repo_root)
+
+        # 同步存一份本機 HTML 到工作目錄與雲端硬碟（OneDrive / Google Drive）
+        local_html = os.path.join(
+            os.path.expanduser("~"), "OneDrive", "桌面", "youanalysis_notes",
+            f"籌碼總經日報_{b_meta['date']}.html",
+        )
+        os.makedirs(os.path.dirname(local_html), exist_ok=True)
+        with open(local_html, "w", encoding="utf-8") as hf:
+            hf.write(html_str)
+        sync_copy(local_html)
+        log(f"🌐 已產出互動戰情日報並同步至 GitHub Pages 目錄：{pub['daily_url']}")
+    except Exception as exc:
+        log(f"⚠️ 產出一頁式戰情日報時發生異常（不影響原 Excel 資料）：{exc}")
+
+    # 同步複製 Excel 至工作目錄、OneDrive 與 Google Drive
     copied = sync_copy(saved_path)
     for c in copied:
         log(f"  ☁️ 已同步複製至：{c}")
@@ -870,13 +981,13 @@ def main() -> int:
 
     _flush_log(stock_dir)
 
-    # 步驟 6：推上 GitHub STOCK main（讓雲端總經儀表板與 PNG 圖檔同步）
+    # 步驟 6：推上 GitHub STOCK main（同步總經圖檔 + GitHub Pages 每日戰情日報 docs/）
     if not args.no_git and os.path.exists(os.path.join(repo_root, ".git")):
-        ok_add, _ = run_git(["add", "量化投資與智能知識助手/"], repo_root)
+        ok_add, _ = run_git(["add", "量化投資與智能知識助手/", "docs/"], repo_root)
         ok_diff, diff_out = run_git(["status", "--porcelain"], repo_root)
         if ok_add and diff_out.strip():
             commit_date = dt.date.today().strftime("%Y-%m-%d")
-            ok_cm, cm_out = run_git(["commit", "-m", f"Daily macro update {commit_date}"], repo_root)
+            ok_cm, cm_out = run_git(["commit", "-m", f"Daily macro & briefing update {commit_date}"], repo_root)
             if ok_cm:
                 ok_push, push_out = run_git(["push", "origin", "main"], repo_root)
                 log(f"GitHub 同步推送：{'✅ 成功' if ok_push else '⚠️ 失敗'} — {push_out.splitlines()[-1] if push_out else ''}")

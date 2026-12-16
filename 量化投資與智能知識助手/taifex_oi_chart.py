@@ -239,26 +239,147 @@ def build_contract_table(
     return pd.DataFrame(records)
 
 
-def select_core_strikes_for_chart(tbl: pd.DataFrame, max_rows: int = 26) -> pd.DataFrame:
-    """挑選最核心的履約價區間繪圖（保留最大賣權與最大買權履約價與周圍集中區）。"""
+def load_spot_price(stock_dir: str) -> tuple[float | None, str]:
+    """從 macro_snapshot.csv 讀取最新台股加權收盤價與日期，供選擇權 OI 視窗置中與現價線標示。"""
+    snap_path = os.path.join(stock_dir, "macro_snapshot.csv")
+    if not os.path.exists(snap_path):
+        return None, ""
+    try:
+        df = pd.read_csv(snap_path, encoding="utf-8-sig")
+        tw = df[df["名稱"].astype(str).str.contains("台股加權", na=False)]
+        if not tw.empty:
+            val = float(tw.iloc[0]["收盤"])
+            d = str(tw.iloc[0].get("日期", "")).strip()
+            if val > 0:
+                return val, d
+    except Exception:
+        pass
+    return None, ""
+
+
+def compute_effective_support_resistance(
+    tbl: pd.DataFrame,
+    spot_price: float | None = None,
+    band_pct: float = 0.15,
+) -> dict:
+    """計算近價外有效支撐（Put <= spot）與有效壓力（Call >= spot），同時保留全合約最大未平倉參考。"""
+    if tbl.empty:
+        return {
+            "eff_put_strike": None, "eff_put_oi": 0,
+            "eff_call_strike": None, "eff_call_oi": 0,
+            "all_max_put_strike": None, "all_max_put_oi": 0,
+            "all_max_call_strike": None, "all_max_call_oi": 0,
+        }
+
+    all_p_idx = int(tbl["賣權未平倉"].idxmax())
+    all_c_idx = int(tbl["買權未平倉"].idxmax())
+    all_p_strike = tbl.loc[all_p_idx, "履約價"]
+    all_p_oi = int(tbl.loc[all_p_idx, "賣權未平倉"])
+    all_c_strike = tbl.loc[all_c_idx, "履約價"]
+    all_c_oi = int(tbl.loc[all_c_idx, "買權未平倉"])
+
+    eff_p_strike, eff_p_oi = all_p_strike, all_p_oi
+    eff_c_strike, eff_c_oi = all_c_strike, all_c_oi
+
+    if spot_price and spot_price > 0:
+        lo_bound = spot_price * (1.0 - band_pct)
+        hi_bound = spot_price * (1.0 + band_pct)
+
+        put_band = tbl[(tbl["履約價"] <= spot_price) & (tbl["履約價"] >= lo_bound) & (tbl["賣權未平倉"] > 0)]
+        if put_band.empty:
+            put_band = tbl[(tbl["履約價"] <= spot_price) & (tbl["賣權未平倉"] > 0)]
+        if not put_band.empty:
+            idx = int(put_band["賣權未平倉"].idxmax())
+            eff_p_strike = put_band.loc[idx, "履約價"]
+            eff_p_oi = int(put_band.loc[idx, "賣權未平倉"])
+
+        call_band = tbl[(tbl["履約價"] >= spot_price) & (tbl["履約價"] <= hi_bound) & (tbl["買權未平倉"] > 0)]
+        if call_band.empty:
+            call_band = tbl[(tbl["履約價"] >= spot_price) & (tbl["買權未平倉"] > 0)]
+        if not call_band.empty:
+            idx = int(call_band["買權未平倉"].idxmax())
+            eff_c_strike = call_band.loc[idx, "履約價"]
+            eff_c_oi = int(call_band.loc[idx, "買權未平倉"])
+
+    return {
+        "eff_put_strike": int(eff_p_strike) if float(eff_p_strike).is_integer() else eff_p_strike,
+        "eff_put_oi": eff_p_oi,
+        "eff_call_strike": int(eff_c_strike) if float(eff_c_strike).is_integer() else eff_c_strike,
+        "eff_call_oi": eff_c_oi,
+        "all_max_put_strike": int(all_p_strike) if float(all_p_strike).is_integer() else all_p_strike,
+        "all_max_put_oi": all_p_oi,
+        "all_max_call_strike": int(all_c_strike) if float(all_c_strike).is_integer() else all_c_strike,
+        "all_max_call_oi": all_c_oi,
+    }
+
+
+def select_core_strikes_for_chart(
+    tbl: pd.DataFrame,
+    max_rows: int = 26,
+    spot_price: float | None = None,
+    is_weekly: bool = True,
+) -> pd.DataFrame:
+    """以大盤現價為中心上下對稱挑選最核心履約價（排除極遠價外與低量50點雜訊，確保上下有效撐壓都完整呈現）。"""
     if len(tbl) <= max_rows:
         return tbl.copy().reset_index(drop=True)
 
-    total_oi = tbl["賣權未平倉"] + tbl["買權未平倉"]
-    # 以加權平均履約價為中心，同時確保涵蓋最大 Put 與最大 Call 履約價
-    weighted_center = (tbl["履約價"] * total_oi).sum() / max(total_oi.sum(), 1)
-    center_idx = int((tbl["履約價"] - weighted_center).abs().idxmin())
-    max_put_idx = int(tbl["賣權未平倉"].idxmax())
-    max_call_idx = int(tbl["買權未平倉"].idxmax())
+    df = tbl.copy().sort_values("履約價").reset_index(drop=True)
+    df["_total"] = df["賣權未平倉"] + df["買權未平倉"]
+
+    if spot_price and spot_price > 0:
+        band_pct = 0.065 if is_weekly else 0.12
+        lo_s = spot_price * (1.0 - band_pct)
+        hi_s = spot_price * (1.0 + band_pct)
+        in_band = df[(df["履約價"] >= lo_s) & (df["履約價"] <= hi_s)].copy()
+        if len(in_band) >= 8:
+            below = in_band[in_band["履約價"] <= spot_price].copy()
+            above = in_band[in_band["履約價"] > spot_price].copy()
+
+            def _pick_side(side_df: pd.DataFrame, limit: int, prefer_col: str, near_top: bool) -> list[int]:
+                if len(side_df) <= limit:
+                    return side_df.index.tolist()
+                chosen: set[int] = set()
+                for idx in side_df.nlargest(min(6, limit), prefer_col).index:
+                    chosen.add(int(idx))
+                for idx in side_df.nlargest(min(4, limit), "_total").index:
+                    if len(chosen) < limit:
+                        chosen.add(int(idx))
+                hundreds = side_df[side_df["履約價"] % 100 == 0]
+                near_pool = hundreds if len(hundreds) >= 4 else side_df
+                near_sorted = near_pool.sort_values("履約價", ascending=not near_top)
+                for idx in near_sorted.index:
+                    if len(chosen) >= limit:
+                        break
+                    chosen.add(int(idx))
+                for idx in side_df.sort_values("_total", ascending=False).index:
+                    if len(chosen) >= limit:
+                        break
+                    chosen.add(int(idx))
+                return sorted(chosen)
+
+            half = max_rows // 2
+            b_lim = min(len(below), half)
+            a_lim = min(len(above), max_rows - b_lim)
+            if a_lim < max_rows - b_lim:
+                b_lim = min(len(below), max_rows - a_lim)
+
+            picked = _pick_side(below, b_lim, "賣權未平倉", near_top=True) + _pick_side(above, a_lim, "買權未平倉", near_top=False)
+            out = df.loc[sorted(set(picked))].drop(columns=["_total"]).reset_index(drop=True)
+            return out
+
+    total_oi = df["_total"]
+    weighted_center = (df["履約價"] * total_oi).sum() / max(total_oi.sum(), 1)
+    center_idx = int((df["履約價"] - weighted_center).abs().idxmin())
+    max_put_idx = int(df["賣權未平倉"].idxmax())
+    max_call_idx = int(df["買權未平倉"].idxmax())
 
     half = max_rows // 2
     lo = max(0, min(center_idx - half, max_put_idx - 2, max_call_idx - 2))
-    hi = min(len(tbl), max(lo + max_rows, max_put_idx + 3, max_call_idx + 3))
+    hi = min(len(df), max(lo + max_rows, max_put_idx + 3, max_call_idx + 3))
     if hi - lo > max_rows:
-        # 過濾極低量外圍履約價，優先保留高量列
         top_idx = sorted(total_oi.nlargest(max_rows).index.tolist())
-        return tbl.iloc[top_idx].reset_index(drop=True)
-    return tbl.iloc[lo:hi].reset_index(drop=True)
+        return df.iloc[top_idx].drop(columns=["_total"]).reset_index(drop=True)
+    return df.iloc[lo:hi].drop(columns=["_total"]).reset_index(drop=True)
 
 
 def _fmt_diff(val) -> str:
@@ -273,9 +394,15 @@ def draw_oi_distribution_chart(
     title: str,
     subtitle: str,
     out_path: str,
+    spot_price: float | None = None,
+    spot_date: str = "",
+    is_weekly: bool = True,
 ) -> dict:
-    """繪製中間履約價、左紅 Put / 右綠 Call 雙向未平倉量分布圖。"""
-    chart_df = select_core_strikes_for_chart(tbl, max_rows=26)
+    """繪製中間履約價、左紅 Put / 右綠 Call 雙向未平倉量分布圖，並標示大盤現價虛線與近價外有效撐壓。"""
+    band_pct = 0.08 if is_weekly else 0.15
+    sr = compute_effective_support_resistance(tbl, spot_price=spot_price, band_pct=band_pct)
+
+    chart_df = select_core_strikes_for_chart(tbl, max_rows=26, spot_price=spot_price, is_weekly=is_weekly)
     chart_df = chart_df.sort_values("履約價", ascending=True).reset_index(drop=True)
 
     strikes = chart_df["履約價"].tolist()
@@ -287,113 +414,179 @@ def draw_oi_distribution_chart(
     n = len(chart_df)
     y_pos = list(range(n))
 
+    eff_put_strike = sr["eff_put_strike"]
+    eff_put_oi = sr["eff_put_oi"]
+    eff_call_strike = sr["eff_call_strike"]
+    eff_call_oi = sr["eff_call_oi"]
+
     max_put_val = max(put_ois) if put_ois else 0
     max_call_val = max(call_ois) if call_ois else 0
-    max_put_strike = strikes[put_ois.index(max_put_val)] if put_ois else None
-    max_call_strike = strikes[call_ois.index(max_call_val)] if call_ois else None
-
     max_side = max(max_put_val, max_call_val, 1)
-    # 預留中間履約價文字帶寬度 + 左右文字標籤空間
-    gap = max_side * 0.14
-    x_lim = max_side * 1.48 + gap
+    gap = max_side * 0.15
+    x_lim = max_side * 1.50 + gap
 
-    fig_h = max(6.2, n * 0.34 + 1.8)
-    fig, ax = plt.subplots(figsize=(11.5, fig_h))
+    fig_h = max(6.4, n * 0.35 + 1.9)
+    fig, ax = plt.subplots(figsize=(11.8, fig_h))
     fig.patch.set_facecolor("#FFFFFF")
     ax.set_facecolor("#FAFBFC")
 
-    # 繪製左側紅色 Put 長條與右側綠色 Call 長條
-    put_colors = ["#B71C1C" if v == max_put_val and v > 0 else "#E53935" for v in put_ois]
-    call_colors = ["#1B5E20" if v == max_call_val and v > 0 else "#2E7D32" for v in call_ois]
+    put_colors = [
+        "#B71C1C" if (strikes[i] == eff_put_strike and put_ois[i] > 0) else "#E53935"
+        for i in range(n)
+    ]
+    call_colors = [
+        "#1B5E20" if (strikes[i] == eff_call_strike and call_ois[i] > 0) else "#2E7D32"
+        for i in range(n)
+    ]
 
-    ax.barh(y_pos, [-v for v in put_ois], left=[-gap] * n, height=0.68, color=put_colors, alpha=0.9, edgecolor="none")
-    ax.barh(y_pos, call_ois, left=[gap] * n, height=0.68, color=call_colors, alpha=0.9, edgecolor="none")
+    ax.barh(y_pos, [-v for v in put_ois], left=[-gap] * n, height=0.66, color=put_colors, alpha=0.9, edgecolor="none", zorder=2)
+    ax.barh(y_pos, call_ois, left=[gap] * n, height=0.66, color=call_colors, alpha=0.9, edgecolor="none", zorder=2)
 
-    # 中間履約價背景帶
     ax.axvspan(-gap * 0.92, gap * 0.92, color="#EDF2F7", zorder=0)
-    ax.axvline(-gap, color="#CBD5E1", linewidth=0.9)
-    ax.axvline(gap, color="#CBD5E1", linewidth=0.9)
+    ax.axvline(-gap, color="#CBD5E1", linewidth=0.9, zorder=1)
+    ax.axvline(gap, color="#CBD5E1", linewidth=0.9, zorder=1)
+
+    # 繪製「目前大盤現價」水平虛線（線上看綠壓、線下看紅撐）
+    if spot_price and spot_price > 0 and n >= 2:
+        y_spot = None
+        if spot_price <= strikes[0]:
+            y_spot = -0.45
+        elif spot_price >= strikes[-1]:
+            y_spot = n - 0.55
+        else:
+            for k in range(n - 1):
+                if strikes[k] <= spot_price <= strikes[k + 1]:
+                    # 放在兩履約價正中間，避免虛線壓到履約價文字或長條數字
+                    y_spot = k + 0.5
+                    break
+        if y_spot is not None:
+            ax.axhline(y_spot, color="#D97706", linestyle="--", linewidth=1.8, zorder=4, alpha=0.95)
+            spot_tag = f"目前大盤 {spot_price:,.0f}" + (f" ({spot_date[5:]})" if len(spot_date) >= 10 else "")
+            ax.text(
+                -x_lim * 0.96, y_spot + 0.08,
+                f"▼ {spot_tag}｜線下看紅撐 (Put)",
+                ha="left", va="bottom", fontsize=8.3, fontweight="bold", color="#B45309",
+                bbox=dict(boxstyle="round,pad=0.22", facecolor="#FFFBEB", edgecolor="#F59E0B", linewidth=0.9, alpha=0.95),
+                zorder=5,
+            )
+            ax.text(
+                x_lim * 0.96, y_spot + 0.08,
+                "線上看綠壓 (Call) ▲",
+                ha="right", va="bottom", fontsize=8.3, fontweight="bold", color="#14532D",
+                bbox=dict(boxstyle="round,pad=0.22", facecolor="#F0FDF4", edgecolor="#22C55E", linewidth=0.9, alpha=0.95),
+                zorder=5,
+            )
 
     for i in range(n):
         sp = strikes[i]
         p_val, c_val = put_ois[i], call_ois[i]
-        is_max_p = (p_val == max_put_val and p_val > 0)
-        is_max_c = (c_val == max_call_val and c_val > 0)
+        is_eff_p = (sp == eff_put_strike and p_val > 0)
+        is_eff_c = (sp == eff_call_strike and c_val > 0)
 
-        # 中間履約價數字
-        sp_weight = "bold" if (is_max_p or is_max_c) else "normal"
-        sp_color = "#1F4E78" if (is_max_p or is_max_c) else "#2D3748"
-        ax.text(0, i, f"{sp:,}", ha="center", va="center", fontsize=9.2, fontweight=sp_weight, color=sp_color)
+        sp_weight = "bold" if (is_eff_p or is_eff_c) else "normal"
+        sp_color = "#1F4E78" if (is_eff_p or is_eff_c) else "#2D3748"
+        ax.text(0, i, f"{sp:,}", ha="center", va="center", fontsize=9.1, fontweight=sp_weight, color=sp_color, zorder=3)
 
-        # 左側 Put 數值 + [增減]
         if p_val > 0 or (put_diffs[i] is not None and not pd.isna(put_diffs[i]) and int(put_diffs[i]) != 0):
-            p_txt = f"{'★ ' if is_max_p else ''}{p_val:,}{_fmt_diff(put_diffs[i])}"
+            p_txt = f"{'★撐 ' if is_eff_p else ''}{p_val:,}{_fmt_diff(put_diffs[i])}"
             ax.text(
                 -gap - p_val - max_side * 0.018, i, p_txt,
                 ha="right", va="center",
-                fontsize=8.6 if is_max_p else 8.0,
-                fontweight="bold" if is_max_p else "normal",
-                color="#991B1B" if is_max_p else "#4A5568",
+                fontsize=8.6 if is_eff_p else 7.9,
+                fontweight="bold" if is_eff_p else "normal",
+                color="#991B1B" if is_eff_p else "#4A5568",
+                zorder=3,
             )
 
-        # 右側 Call 數值 + [增減]
         if c_val > 0 or (call_diffs[i] is not None and not pd.isna(call_diffs[i]) and int(call_diffs[i]) != 0):
-            c_txt = f"{c_val:,}{_fmt_diff(call_diffs[i])}{' ★' if is_max_c else ''}"
+            c_txt = f"{c_val:,}{_fmt_diff(call_diffs[i])}{' 壓★' if is_eff_c else ''}"
             ax.text(
                 gap + c_val + max_side * 0.018, i, c_txt,
                 ha="left", va="center",
-                fontsize=8.6 if is_max_c else 8.0,
-                fontweight="bold" if is_max_c else "normal",
-                color="#14532D" if is_max_c else "#4A5568",
+                fontsize=8.6 if is_eff_c else 7.9,
+                fontweight="bold" if is_eff_c else "normal",
+                color="#14532D" if is_eff_c else "#4A5568",
+                zorder=3,
             )
 
-    # 頂部左右圖例標示
-    ax.text(-gap - max_side * 0.55, n - 0.15, f"◀ 賣權 (Put) 未平倉  [最大: {max_put_strike:,}P = {max_put_val:,} 口]",
-            ha="center", va="bottom", fontsize=9.8, fontweight="bold", color="#B71C1C")
-    ax.text(0, n - 0.15, "履約價", ha="center", va="bottom", fontsize=9.5, fontweight="bold", color="#1F4E78")
-    ax.text(gap + max_side * 0.55, n - 0.15, f"買權 (Call) 未平倉 ▶  [最大: {max_call_strike:,}C = {max_call_val:,} 口]",
-            ha="center", va="bottom", fontsize=9.8, fontweight="bold", color="#1B5E20")
+    put_hdr = f"◀ 賣權 (Put) 未平倉  [有效支撐: {eff_put_strike:,}P = {eff_put_oi:,} 口]" if eff_put_strike else "◀ 賣權 (Put) 未平倉"
+    call_hdr = f"買權 (Call) 未平倉 ▶  [有效壓力: {eff_call_strike:,}C = {eff_call_oi:,} 口]" if eff_call_strike else "買權 (Call) 未平倉 ▶"
+    ax.text(-gap - max_side * 0.56, n - 0.12, put_hdr, ha="center", va="bottom", fontsize=9.6, fontweight="bold", color="#B71C1C")
+    ax.text(0, n - 0.12, "履約價", ha="center", va="bottom", fontsize=9.4, fontweight="bold", color="#1F4E78")
+    ax.text(gap + max_side * 0.56, n - 0.12, call_hdr, ha="center", va="bottom", fontsize=9.6, fontweight="bold", color="#1B5E20")
 
     ax.set_xlim(-x_lim, x_lim)
-    ax.set_ylim(-0.7, n + 0.55)
+    ax.set_ylim(-0.75, n + 0.62)
     ax.set_yticks([])
     ax.set_xticks([])
     for spine in ("top", "right", "left", "bottom"):
         ax.spines[spine].set_visible(False)
 
-    fig.suptitle(title, fontsize=13.5, fontweight="bold", color="#1F4E78", y=0.975)
-    fig.text(0.5, 0.935, subtitle, ha="center", va="top", fontsize=9.2, color="#5A6B7C")
+    fig.suptitle(title, fontsize=13.5, fontweight="bold", color="#1F4E78", y=0.978)
+    fig.text(0.5, 0.938, subtitle, ha="center", va="top", fontsize=9.0, color="#5A6B7C")
     fig.tight_layout(rect=[0, 0.01, 1, 0.91])
     fig.savefig(out_path, dpi=170)
     plt.close(fig)
 
     return {
-        "max_put_strike": max_put_strike,
-        "max_put_oi": max_put_val,
-        "max_call_strike": max_call_strike,
-        "max_call_oi": max_call_val,
+        "max_put_strike": eff_put_strike,
+        "max_put_oi": eff_put_oi,
+        "max_call_strike": eff_call_strike,
+        "max_call_oi": eff_call_oi,
+        "all_max_put_strike": sr["all_max_put_strike"],
+        "all_max_put_oi": sr["all_max_put_oi"],
+        "all_max_call_strike": sr["all_max_call_strike"],
+        "all_max_call_oi": sr["all_max_call_oi"],
+        "spot_price": spot_price,
         "put_total": int(tbl["賣權未平倉"].sum()),
         "call_total": int(tbl["買權未平倉"].sum()),
     }
 
 
-def update_oi_charts(stock_dir: str = BASE) -> tuple[bool, str, dict]:
-    """完整執行：抓取快照 -> 算增減 -> 產出週選/月選 CSV 與 PNG。"""
-    latest_date, cur_df, msg = fetch_txo_oi_snapshot(stock_dir)
+def load_latest_local_snapshot(stock_dir: str) -> tuple[str | None, pd.DataFrame | None]:
+    """讀取本地 oi_snapshots 中最新一份快照（供 --redraw-only 使用）。"""
+    snap_dir = os.path.join(stock_dir, "oi_snapshots")
+    files = sorted(glob.glob(os.path.join(snap_dir, "oi_*.csv")))
+    if not files:
+        return None, None
+    latest_path = files[-1]
+    m = re.search(r"oi_(\d{8})\.csv$", os.path.basename(latest_path))
+    if not m:
+        return None, None
+    try:
+        return m.group(1), pd.read_csv(latest_path, encoding="utf-8-sig")
+    except Exception:
+        return None, None
+
+
+def update_oi_charts(stock_dir: str = BASE, redraw_only: bool = False) -> tuple[bool, str, dict]:
+    """完整執行：抓取快照 -> 算增減 -> 產出週選/月選 CSV 與 PNG（含大盤現價虛線與近價外有效撐壓）。"""
+    if redraw_only:
+        latest_date, cur_df = load_latest_local_snapshot(stock_dir)
+        msg = f"使用本地快照 {latest_date} 重新繪圖" if latest_date else "失敗：找不到本地 OI 快照"
+    else:
+        latest_date, cur_df, msg = fetch_txo_oi_snapshot(stock_dir)
+        if cur_df is None or latest_date is None:
+            return False, msg, {}
+
     if cur_df is None or latest_date is None:
         return False, msg, {}
 
     prev_date, prev_df = load_previous_snapshot(stock_dir, latest_date)
     weekly_cm, monthly_cm = pick_weekly_and_monthly_contracts(cur_df)
+    spot_price, spot_date = load_spot_price(stock_dir)
 
     date_fmt = f"{latest_date[:4]}/{latest_date[4:6]}/{latest_date[6:]}"
     prev_fmt = f"{prev_date[:4]}/{prev_date[4:6]}/{prev_date[6:]}" if prev_date else "首次快照（尚無前日對比）"
+    spot_note = f"｜台股現價：{spot_price:,.0f}" if spot_price else ""
 
     meta = {
         "date": latest_date,
         "date_fmt": date_fmt,
         "prev_date": prev_date,
         "prev_date_fmt": prev_fmt,
+        "spot_price": spot_price,
+        "spot_date": spot_date,
         "weekly_contract": weekly_cm,
         "monthly_contract": monthly_cm,
     }
@@ -406,8 +599,11 @@ def update_oi_charts(stock_dir: str = BASE) -> tuple[bool, str, dict]:
         w_stats = draw_oi_distribution_chart(
             w_tbl,
             title=f"臺指選擇權【週選 {weekly_cm}】各履約價未平倉量分布",
-            subtitle=f"資料日期：{date_fmt}｜增減對比：{prev_fmt}｜來源：期交所 TAIFEX OpenAPI（僅呈現數據，不做買賣建議）",
+            subtitle=f"資料日期：{date_fmt}｜增減對比：{prev_fmt}{spot_note}｜來源：期交所 TAIFEX OpenAPI（僅呈現數據，不做買賣建議）",
             out_path=w_png,
+            spot_price=spot_price,
+            spot_date=spot_date,
+            is_weekly=True,
         )
         meta["weekly_stats"] = w_stats
 
@@ -419,8 +615,11 @@ def update_oi_charts(stock_dir: str = BASE) -> tuple[bool, str, dict]:
         m_stats = draw_oi_distribution_chart(
             m_tbl,
             title=f"臺指選擇權【月選 {monthly_cm}】各履約價未平倉量分布",
-            subtitle=f"資料日期：{date_fmt}｜增減對比：{prev_fmt}｜來源：期交所 TAIFEX OpenAPI（僅呈現數據，不做買賣建議）",
+            subtitle=f"資料日期：{date_fmt}｜增減對比：{prev_fmt}{spot_note}｜來源：期交所 TAIFEX OpenAPI（僅呈現數據，不做買賣建議）",
             out_path=m_png,
+            spot_price=spot_price,
+            spot_date=spot_date,
+            is_weekly=False,
         )
         meta["monthly_stats"] = m_stats
 
@@ -429,15 +628,16 @@ def update_oi_charts(stock_dir: str = BASE) -> tuple[bool, str, dict]:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
     summary = (
-        f"{msg}｜週選 {weekly_cm} (最大P={meta.get('weekly_stats', {}).get('max_put_strike')}, "
-        f"最大C={meta.get('weekly_stats', {}).get('max_call_strike')})｜"
-        f"月選 {monthly_cm} (最大P={meta.get('monthly_stats', {}).get('max_put_strike')}, "
-        f"最大C={meta.get('monthly_stats', {}).get('max_call_strike')})"
+        f"{msg}｜週選 {weekly_cm} (有效撐={meta.get('weekly_stats', {}).get('max_put_strike')}P, "
+        f"有效壓={meta.get('weekly_stats', {}).get('max_call_strike')}C)｜"
+        f"月選 {monthly_cm} (有效撐={meta.get('monthly_stats', {}).get('max_put_strike')}P, "
+        f"有效壓={meta.get('monthly_stats', {}).get('max_call_strike')}C)"
     )
     print(summary)
     return True, summary, meta
 
 
 if __name__ == "__main__":
-    ok, summary, _ = update_oi_charts(BASE)
+    redraw = "--redraw-only" in sys.argv
+    ok, summary, _ = update_oi_charts(BASE, redraw_only=redraw)
     raise SystemExit(0 if ok else 1)
