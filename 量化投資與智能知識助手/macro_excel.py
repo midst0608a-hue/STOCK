@@ -198,8 +198,102 @@ def run_step(name: str, script: str, stock_dir: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# 3. 市場話題解析（僅取「通過二家以上媒體確認的話題」）
+# 3. 市場話題搬運（讀取 Google Drive topics_latest.md）與解析
 # ---------------------------------------------------------------------------
+DRIVE_TOPICS_CANDIDATES = [
+    r"G:\我的雲端硬碟\每日籌碼雷達報表\topics_latest.md",
+    r"G:\My Drive\每日籌碼雷達報表\topics_latest.md",
+]
+
+
+def _latest_repo_topics_name(stock_dir: str) -> str:
+    files = sorted(glob.glob(os.path.join(stock_dir, "topics_????-??-??.md")))
+    return os.path.basename(files[-1]) if files else "無舊檔"
+
+
+def _count_confirmed_cards(md_text: str) -> int:
+    """呼叫 topics_tab._parse_topic_cards 計算通過二家媒體確認的卡片數（與 Streamlit 邏輯完全一致）。"""
+    try:
+        import topics_tab as _tt
+        return len(_tt._parse_topic_cards(md_text))
+    except Exception:
+        # 備援：以相同規則計算 ### N. 標題數
+        confirmed = md_text
+        start = md_text.find("通過二家以上媒體確認")
+        if start != -1:
+            confirmed = md_text[start:]
+        for marker in ("\n## 候選", "\n## 本週行事曆", "\n## 方法"):
+            end = confirmed.find(marker)
+            if end != -1:
+                confirmed = confirmed[:end]
+        blocks = re.split(r"(?m)^###\s+", confirmed)[1:]
+        return sum(1 for b in blocks if b.strip() and re.match(r"\d+[.、]", b.strip().splitlines()[0].strip()))
+
+
+def sync_drive_topics_latest(
+    stock_dir: str,
+    candidate_paths: list[str] | None = None,
+    today_taipei: str | None = None,
+) -> tuple[bool, str]:
+    """依 SPEC-drive-topics-latest.md 讀取 Google Drive 的 topics_latest.md：
+    - 嚴格不動/不刪/不改名來源檔 topics_latest.md
+    - 僅當第一行日期 == 台北時間今天 且含「通過二家以上媒體確認」字樣時，原封不動存成 topics_YYYY-MM-DD.md
+    - 內容相同時冪等跳過；任何異常皆走 fallback 沿用 repo 最新舊檔並回傳完整 log 訊息
+    """
+    tz_tpe = dt.timezone(dt.timedelta(hours=8))
+    today_str = today_taipei or dt.datetime.now(tz_tpe).strftime("%Y-%m-%d")
+    fallback_name = _latest_repo_topics_name(stock_dir)
+
+    paths = candidate_paths if candidate_paths is not None else DRIVE_TOPICS_CANDIDATES
+    src_path = next((p for p in paths if os.path.exists(p)), None)
+    if not src_path:
+        return False, f"市場話題：Drive 未取得當天版（原因：找不到 topics_latest.md，mtime=無），沿用 {fallback_name}"
+
+    try:
+        mtime_str = dt.datetime.fromtimestamp(os.path.getmtime(src_path), tz=tz_tpe).strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        mtime_str = "未知"
+
+    try:
+        with open(src_path, "r", encoding="utf-8") as f:
+            text = f.read()
+    except Exception as exc:
+        return False, f"市場話題：Drive 未取得當天版（原因：讀檔失敗 {exc}，mtime={mtime_str}），沿用 {fallback_name}"
+
+    if not text or not text.strip():
+        return False, f"市場話題：Drive 未取得當天版（原因：檔案內容為空，mtime={mtime_str}），沿用 {fallback_name}"
+
+    first_nonempty = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
+    m_date = re.search(r"(\d{4}-\d{2}-\d{2})", first_nonempty)
+    if not m_date:
+        return False, f"市場話題：Drive 未取得當天版（原因：第一行解析不出日期「{first_nonempty[:40]}」，mtime={mtime_str}），沿用 {fallback_name}"
+
+    file_date = m_date.group(1)
+    if file_date != today_str:
+        return False, f"市場話題：Drive 未取得當天版（原因：日期={file_date} 非今天 {today_str}，mtime={mtime_str}），沿用 {fallback_name}"
+
+    if "通過二家以上媒體確認" not in text:
+        return False, f"市場話題：Drive 未取得當天版（原因：內容缺少「通過二家以上媒體確認」區段，疑似截斷或測試檔，mtime={mtime_str}），沿用 {fallback_name}"
+
+    card_cnt = _count_confirmed_cards(text)
+    dest_name = f"topics_{today_str}.md"
+    dest_path = os.path.join(stock_dir, dest_name)
+
+    # 冪等檢查：內容完全相同就跳過不重寫
+    if os.path.exists(dest_path):
+        try:
+            with open(dest_path, "r", encoding="utf-8") as ef:
+                if ef.read() == text:
+                    return True, f"市場話題：來源=Drive topics_latest.md，日期={today_str}，共 {card_cnt} 則，與現有 {dest_name} 內容相同（冪等跳過重寫）"
+        except Exception:
+            pass
+
+    with open(dest_path, "w", encoding="utf-8", newline="\n") as df:
+        df.write(text)
+
+    return True, f"市場話題：來源=Drive topics_latest.md，日期={today_str}，共 {card_cnt} 則，已存 {dest_name} 並隨 Daily macro update 推送"
+
+
 def parse_latest_topics(stock_dir: str) -> tuple[str | None, list[list[str]]]:
     """尋找最新 topics_YYYY-MM-DD.md，僅解析通過二家媒體確認之話題，排除候選未通過區段。"""
     pattern = os.path.join(stock_dir, "topics_????-??-??.md")
@@ -817,6 +911,10 @@ def main() -> int:
     if not args.no_git and os.path.exists(os.path.join(repo_root, ".git")):
         ok_pull, out_pull = run_git(["pull", "origin", "main"], repo_root)
         log(f"Git pull：{'成功' if ok_pull else '失敗（沿用本地檔案）'} — {out_pull.splitlines()[-1] if out_pull else ''}")
+
+    # 步驟 0.5：讀取 Google Drive topics_latest.md（SPEC-drive-topics-latest.md，失敗沿用舊版不中斷）
+    _, drive_topics_msg = sync_drive_topics_latest(stock_dir)
+    log(drive_topics_msg)
 
     # 步驟 1：TAIFEX P/C
     if args.skip_taifex:

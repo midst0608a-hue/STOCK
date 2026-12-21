@@ -2,8 +2,40 @@
   "handle": "jimmmmy_futures",
   "profile_url": "https://www.instagram.com/jimmmmy_futures/reels/",
   "retention_days": 30,
-  "updated_at": "2026-12-21 21:49",
+  "updated_at": "2026-12-21 21:53",
   "items": [
+    {
+      "shortcode": "DhNOrkiiMg0",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DhNOrkiiMg0/",
+      "published_at": "2026-12-21 18:09",
+      "published_date": "2026-12-21",
+      "added_date": "2026-12-21",
+      "duration_sec": 49,
+      "caption": "PQC",
+      "title": "PQC 後量子密碼學與資安概念股整理",
+      "summary_bullets": [
+        "美股量子密碼公司 QNT 與 IONQ 表現強勁，帶動台股 PQC 及資安相關類股開盤表現熱絡。",
+        "PQC 概念股包含力旺 (3529)、新唐 (4919)、宏碁 (2353)、金寶 (2312)、千附精密 (6829) 等。",
+        "資安硬體與軟體服務類股包含立端 (6245)、研華 (2395)、安碁資訊 (6690)、普鴻 (6590)、安瑞 (3664) 等。",
+        "資訊系統整合類股包含關貿 (6183)、資通 (2471)、精誠 (6214)、東捷資訊 (6697)、敦陽科 (2480) 等。"
+      ],
+      "mentioned_symbols": [
+        "力旺 3529",
+        "新唐 4919",
+        "宏碁 2353",
+        "金寶 2312",
+        "千附精密 6829",
+        "立端 6245",
+        "研華 2395",
+        "其陽 6416",
+        "瑞祺電通 6416",
+        "安碁資訊 6690",
+        "普鴻 6590",
+        "全景軟體 8272"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
+    },
     {
       "shortcode": "DhFmHirCZjd",
       "url": "https://www.instagram.com/jimmmmy_futures/reel/DhFmHirCZjd/",
@@ -35,6 +67,91 @@
       ],
       "is_market_related": true,
       "model": "gemini-4-hydrogen"
+    },
+    {
+      "shortcode": "Dg93LWricz9",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/Dg93LWricz9/",
+      "published_at": "2026-12-15 18:56",
+      "published_date": "2026-12-15",
+      "added_date": "2026-12-21",
+      "duration_sec": 52,
+      "caption": "無人機",
+      "title": "國軍採購321億無人機帶動軍工概念股熱潮",
+      "summary_bullets": [
+        "國軍公告採購5型無人機共321億元，帶動軍工股族群表現強勢。",
+        "回顧歷史：去年7月500億計畫使雷虎(8033)從65元漲至190元；今年6月2000億預算使雷虎從100多元衝至270元。",
+        "影片整理多檔無人機概念股，包括雷虎、中光電、邑錡、亞航、達運光電、銘旺科、世紀及昕昇。",
+        "講者觀察本次採購金額較前兩次少，關注行情是否能持續超過三天，而非僅是「一日行情」。"
+      ],
+      "mentioned_symbols": [
+        "雷虎 8033",
+        "中光電 5371",
+        "邑錡 6751",
+        "亞航 2630",
+        "達運光電 8045",
+        "銘旺科 2429",
+        "世紀 5314",
+        "昕昇"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "shortcode": "Dg7NXgsCPcw",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/Dg7NXgsCPcw/",
+      "published_at": "2026-12-14 18:12",
+      "published_date": "2026-12-14",
+      "added_date": "2026-12-21",
+      "duration_sec": 58,
+      "caption": "航空",
+      "title": "國際油價重挫帶動全球航空股漲勢",
+      "summary_bullets": [
+        "台灣航空股（虎航、華航、長榮航、星宇）表現強勢，主因與國際油價下跌及營運成本降低有關。",
+        "美國眾議院通過決議要求停止對伊朗軍事行動，導致原油價格重挫約 5%。",
+        "此題材已發酵至全球，包括美股（達美、聯合航空等）、日股（全日空、日航）及韓股（大韓、濟州航空）均出現顯著漲幅。",
+        "影片提到 JETS 航空 ETF 也出現較大漲幅，顯示整體航空產業受惠於油價走跌。"
+      ],
+      "mentioned_symbols": [
+        "虎航 6757",
+        "華航 2610",
+        "長榮航 2618",
+        "星宇航空 2646",
+        "達美航空 DAL",
+        "聯合航空 UAL",
+        "JETS ETF",
+        "全日本航空 9201",
+        "日本航空 9202",
+        "大韓航空 003490",
+        "濟州航空 089590"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "shortcode": "DgiD4Kvi4S9",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgiD4Kvi4S9/",
+      "published_at": "2026-12-04 23:48",
+      "published_date": "2026-12-04",
+      "added_date": "2026-12-21",
+      "duration_sec": 60,
+      "caption": "量子電腦",
+      "title": "量子電腦概念股：力旺、千附精密、金寶受矚目",
+      "summary_bullets": [
+        "影片引述消息指出量子運算威脅加密貨幣安全，導致比特幣下跌，而美國量子計算公司 QNT 則大漲 27%。",
+        "力旺 (3529)：提供晶片內嵌防盜技術，標榜量子電腦也無法破解，畫面顯示股價攻上漲停價 2595 元。",
+        "千附精密 (6829)：負責生產量子電腦運作所需的極低溫環境設備，股價表現強勁，漲幅達 8.91%。",
+        "金寶 (2312)：開發協同控制系統，協助量子電腦與傳統電腦溝通協作，股價鎖漲停至 28.50 元。",
+        "講者指出這三檔台灣量子電腦供應鏈相關個股，開盤皆呈現一字鎖漲停的強勢表現。"
+      ],
+      "mentioned_symbols": [
+        "力旺 3529",
+        "千附精密 6829",
+        "金寶 2312",
+        "QNT",
+        "BTC/USDT"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
     }
   ],
   "skipped_expired_codes": []

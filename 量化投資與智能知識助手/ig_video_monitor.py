@@ -39,8 +39,15 @@ except Exception:
 BASE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_HANDLE = "jimmmmy_futures"
 DEFAULT_RETENTION_DAYS = 30
-DEFAULT_MODEL = "gemini-3.8-flash"
-FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.0-flash", "gemini-3.8-pro", "gemini-4-hydrogen"]
+DEFAULT_MODEL = "gemini-3-flash-preview"
+FALLBACK_MODELS = [
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-latest",
+    "gemini-2.5-pro",
+    "gemini-4-hydrogen",
+]
 CHROME_PROFILE_DIR = r"C:\Temp\radar_ig_profile"
 LOCAL_KEY_FILE = r"C:\Temp\籌碼雷達報表\gemini_api_key.txt"
 
@@ -366,29 +373,36 @@ def summarize_video_with_gemini(
 """
 
         models_to_try = [model_name] + [m for m in FALLBACK_MODELS if m != model_name]
-        last_err = ""
+        err_list = []
         resp_text = ""
         used_model = model_name
         for m_name in models_to_try:
-            try:
-                resp = client.models.generate_content(
-                    model=m_name,
-                    contents=[uploaded, prompt],
-                    config=types.GenerateContentConfig(
-                        temperature=0.2,
-                        response_mime_type="application/json",
-                    ),
-                )
-                resp_text = (resp.text or "").strip()
-                used_model = m_name
-                if resp_text:
+            for attempt in range(2):
+                try:
+                    resp = client.models.generate_content(
+                        model=m_name,
+                        contents=[uploaded, prompt],
+                        config=types.GenerateContentConfig(
+                            temperature=0.2,
+                            response_mime_type="application/json",
+                        ),
+                    )
+                    resp_text = (resp.text or "").strip()
+                    used_model = m_name
+                    if resp_text:
+                        break
+                except Exception as exc:
+                    err_s = str(exc)
+                    err_list.append(f"{m_name}: {err_s[:120]}")
+                    if "503" in err_s and attempt == 0:
+                        time.sleep(3)
+                        continue
                     break
-            except Exception as exc:
-                last_err = f"{m_name}: {exc}"
-                continue
+            if resp_text:
+                break
 
         if not resp_text:
-            return None, f"Gemini 生成失敗：{last_err}"
+            return None, f"Gemini 生成失敗：{' | '.join(err_list[:3])}"
 
         # 清理可能出現的 markdown 圍欄
         clean = re.sub(r"^```(?:json)?\s*|\s*```$", "", resp_text, flags=re.DOTALL).strip()
