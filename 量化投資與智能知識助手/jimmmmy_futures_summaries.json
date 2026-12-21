@@ -1,0 +1,41 @@
+{
+  "handle": "jimmmmy_futures",
+  "profile_url": "https://www.instagram.com/jimmmmy_futures/reels/",
+  "retention_days": 30,
+  "updated_at": "2026-12-21 21:49",
+  "items": [
+    {
+      "shortcode": "DhFmHirCZjd",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DhFmHirCZjd/",
+      "published_at": "2026-12-18 19:00",
+      "published_date": "2026-12-18",
+      "added_date": "2026-12-21",
+      "duration_sec": 60,
+      "caption": "機器人",
+      "title": "美廠AGLT點火，盤點台股機器人概念股",
+      "summary_bullets": [
+        "影片提到美國機器人大廠 AGLT（Agility Robotics）客戶數從 10 月的 30 家成長至 40 家，預估未來五年可創造 90 億美元需求，激勵股價大漲 23%（畫面顯示 12.730、漲幅 23.83%），並帶動 RCAT、SERV、RR 等美股機器人廠同步走強。",
+        "台股傳動與零組件族群方面，講者盤點投資盟英並切入特斯拉人形機器人供應鏈的盟立（畫面 198.5 元、漲 9.97%），以及滾珠螺桿與線性滑軌廠上銀（畫面 348.0 元）、全球傳動（畫面 63.1 元、漲 9.93%）、微型線性滑軌廠直得，和上銀旗下馬達驅動器廠大銀微系統（畫面 288.0 元、漲 9.92%）。",
+        "控制與視覺／機器人應用端方面，影片介紹機械手臂控制器廠新代（畫面 1630 元）、機器人視覺眼睛所羅門、智慧物流與服務型機器人廠和椿，以及廣達旗下內建 AI 視覺的協作型機器人廠達明（畫面 256.0 元、漲 9.87%）。",
+        "工業電腦與邊緣 AI 部分，講者說明邊緣 AI 是直接在機器人端導入 AI，資料無須上傳雲端再回傳，相關廠商點名研華（畫面 776 元、漲 9.92%）、新漢、凌華（畫面 127.0 元、漲 9.96%）及飛捷等。"
+      ],
+      "mentioned_symbols": [
+        "AGLT",
+        "RCAT",
+        "SERV",
+        "RR",
+        "盟立 2464",
+        "上銀 2049",
+        "大銀微系統 4576",
+        "新代 7750",
+        "所羅門 2359",
+        "全球傳動 4540",
+        "和椿 6215",
+        "直得 1597"
+      ],
+      "is_market_related": true,
+      "model": "gemini-4-hydrogen"
+    }
+  ],
+  "skipped_expired_codes": []
+}

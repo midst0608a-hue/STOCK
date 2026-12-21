@@ -123,7 +123,7 @@ def extract_code_and_name(stock_label: str) -> tuple[str, str]:
     return (m2.group(1) if m2 else ""), s
 
 
-def build_briefing_html(excel_path: str) -> tuple[str, dict]:
+def build_briefing_html(excel_path: str, stock_dir: str | None = None) -> tuple[str, dict]:
     wb = openpyxl.load_workbook(excel_path, data_only=True)
     m_fn = re.search(r"(\d{8})", os.path.basename(excel_path))
     date_compact = m_fn.group(1) if m_fn else dt.date.today().strftime("%Y%m%d")
@@ -319,6 +319,43 @@ def build_briefing_html(excel_path: str) -> tuple[str, dict]:
             for u in uris:
                 ig_stories.append({"label": lbl, "uri": u})
 
+    # 讀取 @jimmmmy_futures 近 30 天滾動疊加影片重點
+    jimmy_videos: list[dict] = []
+    jimmy_retention_days = 30
+    briefing_date_obj = dt.date(int(date_compact[:4]), int(date_compact[4:6]), int(date_compact[6:]))
+    cand_json_paths = []
+    if stock_dir:
+        cand_json_paths.append(os.path.join(stock_dir, "jimmmmy_futures_summaries.json"))
+    cand_json_paths.extend([
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "jimmmmy_futures_summaries.json"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "STOCK", "量化投資與智能知識助手", "jimmmmy_futures_summaries.json"),
+    ])
+    for jp in cand_json_paths:
+        if os.path.exists(jp):
+            try:
+                jdata = json.load(open(jp, "r", encoding="utf-8"))
+                jimmy_retention_days = int(jdata.get("retention_days") or 30)
+                for it in jdata.get("items") or []:
+                    pd_str = str(it.get("published_date") or it.get("added_date") or "")
+                    m_d = re.match(r"(\d{4})-(\d{2})-(\d{2})", pd_str)
+                    if m_d:
+                        d_obj = dt.date(int(m_d.group(1)), int(m_d.group(2)), int(m_d.group(3)))
+                        age_days = (briefing_date_obj - d_obj).days
+                        if age_days > jimmy_retention_days:
+                            continue
+                        it = dict(it)
+                        it["_age_days"] = max(age_days, 0)
+                        it["_expire_date"] = (d_obj + dt.timedelta(days=jimmy_retention_days)).strftime("%m/%d")
+                    else:
+                        it = dict(it)
+                        it["_age_days"] = 0
+                        it["_expire_date"] = ""
+                    jimmy_videos.append(it)
+                jimmy_videos.sort(key=lambda x: str(x.get("published_at") or x.get("published_date") or ""), reverse=True)
+            except Exception:
+                pass
+            break
+
     # ------------------------------------------------------------------
     # 4. 自動計算「籌碼 × 市場話題 × 達人觀點」多方共振！
     # ------------------------------------------------------------------
@@ -383,6 +420,16 @@ def build_briefing_html(excel_path: str) -> tuple[str, dict]:
             content = str(tr.get("貼文內容", ""))
             if _mentions_stock(content, cd, nm):
                 info["kols"].append(f"@real.uncle.brent ({str(tr.get('發文時間', ''))[5:16]})")
+        for jv in jimmy_videos:
+            # 僅近 3 天內的新影片計入「今日共振」，避免舊片重複觸發
+            if jv.get("_age_days", 99) <= 3:
+                j_blob = " ".join([
+                    str(jv.get("title", "")),
+                    " ".join(jv.get("summary_bullets") or []),
+                    " ".join(jv.get("mentioned_symbols") or []),
+                ])
+                if _mentions_stock(j_blob, cd, nm):
+                    info["kols"].append(f"@jimmmmy_futures 影片 ({str(jv.get('published_date', ''))[5:]})")
 
     # 篩出「跨 2 維度以上共振」的焦點股（例如：有籌碼紅綠訊號 + 話題或達人提及，或話題 + 達人同時提及）
     resonances = []
@@ -706,6 +753,34 @@ def build_briefing_html(excel_path: str) -> tuple[str, dict]:
           </div>
         </article>"""
 
+    jimmy_html = ""
+    for jv in jimmy_videos:
+        j_title = str(jv.get("title") or "影片重點")
+        j_pub = str(jv.get("published_at") or jv.get("published_date") or "")
+        j_url = str(jv.get("url") or "")
+        j_dur = int(jv.get("duration_sec") or 0)
+        dur_str = f"{j_dur // 60}分{j_dur % 60:02d}秒" if j_dur >= 60 else (f"{j_dur}秒" if j_dur > 0 else "")
+        age_d = jv.get("_age_days", 99)
+        exp_str = jv.get("_expire_date", "")
+        new_pill = '<span class="pill pill-fire" style="margin-left:4px;">🆕 新片</span>' if age_d <= 2 else ""
+        exp_pill = f'<span class="kol-expire">保留至 {esc(exp_str)}</span>' if exp_str else ""
+        bullets = jv.get("summary_bullets") or []
+        bullets_h = "".join(f"<li>{esc(b)}</li>" for b in bullets)
+        syms = jv.get("mentioned_symbols") or []
+        syms_h = "".join(f'<span class="chip-tag">{esc(s)}</span>' for s in syms)
+        search_blob = f"jimmmmy_futures 影片 {j_title} {' '.join(bullets)} {' '.join(syms)}"
+        jimmy_html += f"""
+        <article class="kol-card kol-video-card" data-kol="jimmmmy" data-search="{esc(search_blob)}">
+          <div class="kol-card-head">
+            <div><span class="kol-author kol-jimmy">🎬 @jimmmmy_futures · IG 影片</span>{new_pill}</div>
+            <span class="kol-time">{esc(j_pub[5:16] if len(j_pub) >= 16 else j_pub)}{f' · {dur_str}' if dur_str else ''} {exp_pill}</span>
+          </div>
+          <div class="kol-video-title">{esc(j_title)}</div>
+          {f'<div class="topic-chips" style="margin-bottom:6px;">{syms_h}</div>' if syms_h else ''}
+          <ul class="kol-video-list">{bullets_h}</ul>
+          {f'<div class="kol-foot"><a href="{esc(j_url)}" target="_blank" rel="noopener noreferrer">觀看原影片 ↗</a></div>' if j_url else ''}
+        </article>"""
+
     # 低本益比清單（JSON 嵌入，提供前端產業下拉即時篩選）
     low_pe_industries = sorted({str(r.get("產業別", "其他")) for r in low_pe_rows})
     low_pe_clean = [
@@ -928,6 +1003,12 @@ th {{ background: #F1F5F9; color: var(--navy); font-weight: 700; white-space: no
 .kol-author {{ font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }}
 .kol-brent {{ background: #111827; color: #fff; }}
 .kol-ig {{ background: #FCE7F3; color: #9D174D; }}
+.kol-jimmy {{ background: #CCFBF1; color: #0F766E; }}
+.kol-video-card {{ border-left: 4px solid #0F766E; }}
+.kol-video-title {{ font-size: 14.5px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }}
+.kol-video-list {{ margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: #1E293B; }}
+.kol-video-list li {{ margin-bottom: 4px; }}
+.kol-expire {{ font-size: 10.5px; background: #F1F5F9; color: #475569; padding: 1px 6px; border-radius: 99px; margin-left: 4px; }}
 .kol-time {{ font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }}
 .kol-body {{ font-size: 13.5px; color: #1E293B; word-break: break-word; }}
 .kol-foot {{ margin-top: 8px; text-align: right; font-size: 12px; }}
@@ -1136,16 +1217,18 @@ footer {{
       </div>
 
       <div>
-        <h3 class="sub-card-title"><span>💬 追蹤達人觀點整合</span><span class="muted" style="font-size:12px;">支援擴充至 3～4 位來源</span></h3>
+        <h3 class="sub-card-title"><span>💬 追蹤達人觀點整合</span><span class="muted" style="font-size:12px;">影片重點近 {jimmy_retention_days} 天滾動疊加</span></h3>
         <div class="kol-filter-bar">
-          <button class="kol-pill is-active" data-kol-filter="all">全部觀點 ({len(threads_rows) + len(ig_stories)})</button>
+          <button class="kol-pill is-active" data-kol-filter="all">全部觀點 ({len(threads_rows) + len(ig_stories) + len(jimmy_videos)})</button>
+          <button class="kol-pill" data-kol-filter="jimmmmy">🎬 @jimmmmy_futures ({len(jimmy_videos)})</button>
           <button class="kol-pill" data-kol-filter="brent">@real.uncle.brent ({len(threads_rows)})</button>
           <button class="kol-pill" data-kol-filter="moneyinallday">@moneyinallday IG ({len(ig_stories)})</button>
         </div>
+        {jimmy_html}
         {ig_html}
         {threads_html}
         <div class="kol-placeholder">
-          💡 <strong>預留擴充槽（達人 #3、達人 #4）</strong>：日後接入第 3～4 位追蹤對象（Threads / IG / FB / 專欄）或開啟 Gemini 自動跨觀點摘要，就會直接彙整顯示在此區並參與上方「🔥 多方共振」比對。
+          💡 <strong>@jimmmmy_futures 影片重點</strong>採「近 {jimmy_retention_days} 天滾動疊加制」：每次發新片自動整理重點並置頂疊加，期滿 {jimmy_retention_days} 天自動移出。另預留第 4 位達人擴充槽。
         </div>
       </div>
     </div>
@@ -1271,6 +1354,7 @@ renderLowPe('ALL');
         "topics_count": len(topics_rows),
         "threads_count": len(threads_rows),
         "ig_count": len(ig_stories),
+        "jimmy_video_count": len(jimmy_videos),
         "resonance_count": len(resonances),
         "resonance_stocks": [info["full"] for _, info in resonances[:8]],
     }

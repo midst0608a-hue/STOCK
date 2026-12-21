@@ -3,8 +3,8 @@
   "date_fmt": "2026/12/18",
   "prev_date": "20261217",
   "prev_date_fmt": "2026/12/17",
-  "spot_price": 38437.38,
-  "spot_date": "2026-12-18",
+  "spot_price": 39520.69,
+  "spot_date": "2026-12-21",
   "weekly_contract": "202612F3",
   "monthly_contract": "202701",
   "weekly_stats": {
@@ -16,7 +16,7 @@
     "all_max_put_oi": 5456,
     "all_max_call_strike": 40500,
     "all_max_call_oi": 9435,
-    "spot_price": 38437.38,
+    "spot_price": 39520.69,
     "put_total": 75521,
     "call_total": 108556
   },
@@ -29,7 +29,7 @@
     "all_max_put_oi": 671,
     "all_max_call_strike": 42000,
     "all_max_call_oi": 1221,
-    "spot_price": 38437.38,
+    "spot_price": 39520.69,
     "put_total": 8555,
     "call_total": 15961
   }

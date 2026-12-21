@@ -948,11 +948,14 @@ def main() -> int:
 
     log(f"✅ 已完成寫入 6 個總經與整合分頁＋總覽看板網頁超連結：{saved_path}")
 
+    # 步驟 5.4：追蹤 @jimmmmy_futures IG 影片（有新片才看、近 30 天滾動疊加、失敗不中斷）
+    run_step("追蹤 @jimmmmy_futures IG 影片（近30天疊加）", "ig_video_monitor.py", stock_dir)
+
     # 步驟 5.5：由整合後的 Excel 產出「每日一頁式互動戰情日報 HTML」並發佈至 GitHub Pages (docs/)
     try:
         import build_daily_briefing as bdb
 
-        html_str, b_meta = bdb.build_briefing_html(saved_path)
+        html_str, b_meta = bdb.build_briefing_html(saved_path, stock_dir=stock_dir)
         pub = bdb.publish_briefing_to_docs(html_str, b_meta["date"], repo_root)
 
         # 同步存一份本機 HTML 到工作目錄與雲端硬碟（OneDrive / Google Drive）
