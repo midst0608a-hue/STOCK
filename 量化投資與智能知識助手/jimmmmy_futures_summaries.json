@@ -2,7 +2,7 @@
   "handle": "jimmmmy_futures",
   "profile_url": "https://www.instagram.com/jimmmmy_futures/reels/",
   "retention_days": 30,
-  "updated_at": "2026-12-21 21:53",
+  "updated_at": "2026-12-22 21:48",
   "items": [
     {
       "shortcode": "DhNOrkiiMg0",
@@ -152,7 +152,105 @@
       ],
       "is_market_related": true,
       "model": "gemini-3-flash-preview"
+    },
+    {
+      "shortcode": "DgcUwPyiOU3",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgcUwPyiOU3/",
+      "published_at": "2026-12-02 18:20",
+      "published_date": "2026-12-02",
+      "added_date": "2026-12-22",
+      "duration_sec": 59,
+      "caption": "零股新制",
+      "title": "12月7日零股交易新制重點整理",
+      "summary_bullets": [
+        "零股交易時間調整：委託時間提前至 08:30，開盤時間由 09:10 提前至 09:00 與大盤同步。",
+        "新增「暫緩開盤」機制：開盤前 1 分鐘模擬成交價漲跌逾 3.5% 或取消委託量達 30% 以上，將延後 2 分鐘開盤。",
+        "盤中撮合頻率維持每 5 秒一次，與現行制度相同。",
+        "講者分析，由於零股與整股市場獨立，若發生一邊開盤一邊暫緩，可能產生折溢價的交易機會。"
+      ],
+      "mentioned_symbols": [
+        "元大台灣50 0050",
+        "緯穎 6669",
+        "材料-KY 3661",
+        "祥碩 5269"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "shortcode": "DgZ4mSXiJ2Y",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgZ4mSXiJ2Y/",
+      "published_at": "2026-12-01 19:35",
+      "published_date": "2026-12-01",
+      "added_date": "2026-12-22",
+      "duration_sec": 0,
+      "caption": "Bloom Enengy",
+      "title": "SpaceX 採用燃料電池，帶動台股相關供應鏈",
+      "summary_bullets": [
+        "SpaceX 計劃採用 Bloom Energy (BE) 燃料電池系統，發電量相當於 4 座傳統核反應爐。",
+        "美股 Bloom Energy 股價受消息激勵大漲約 20%，同步帶動台灣供應鏈表現。",
+        "高力 (8996) 供應燃料電池熱反應機構件，負責耐高溫金屬盒與散熱技術。",
+        "康舒 (6282) 為逆變器全球獨家供應商，負責將燃料電池直流電轉為交流電。",
+        "宏致 (3605) 提供高功率連接線與耐高溫重型電線，用於機櫃發電模組電力傳輸。",
+        "影片提及馬斯克近期動作頻繁，市場傳出 SpaceX 可能與特斯拉合併的消息。"
+      ],
+      "mentioned_symbols": [
+        "Bloom Energy (BE)",
+        "高力 8996",
+        "康舒 6282",
+        "宏致 3605"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "shortcode": "DgHyIgKiOat",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgHyIgKiOat/",
+      "published_at": "2026-11-24 18:53",
+      "published_date": "2026-11-24",
+      "added_date": "2026-12-22",
+      "duration_sec": 0,
+      "caption": "日久見仁勳",
+      "title": "黃仁勳回歸輝達帶動台指期漲停與選擇權暴漲",
+      "summary_bullets": [
+        "輝達（NVIDIA）宣佈黃仁勳重返職務，激勵全球股市大漲，輝達開盤漲幅達 32%。",
+        "台指期夜盤受利多消息影響，直接攻上 10% 漲停板，點位來到 40324 點。",
+        "週三到期的台指選擇權買權（Call）出現集體暴漲行情，多檔合約漲幅超過 100 倍（10000%）。",
+        "畫面顯示有網友以 2.0 點買入選擇權，在事件公佈後價格飆升至 200 多點。",
+        "影片提醒投資者在極端行情中應注意風險控管，特別是進行 Sell Call 操作的交易者。"
+      ],
+      "mentioned_symbols": [
+        "台指期",
+        "NVIDIA (NVDA)",
+        "台指選擇權"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
+    },
+    {
+      "shortcode": "DgFND1Oio0Z",
+      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgFND1Oio0Z/",
+      "published_at": "2026-11-23 18:50",
+      "published_date": "2026-11-23",
+      "added_date": "2026-12-22",
+      "duration_sec": 0,
+      "caption": "仁勳黃黃",
+      "title": "黃仁勳與黃樂事件懶人包：晶片走私與國安爭議",
+      "summary_bullets": [
+        "去年 6 月中國商人黃樂因公司 Megaspeed 涉嫌繞道星馬採購輝達 AI 晶片規避美國出口管制，於新加坡遭扣押護照。",
+        "做空機構 Culper Research 於今年 5 月發布 40 頁報告，揭露晶片走私鏈並指稱黃仁勳與黃樂關係親密。",
+        "影片提到 11 月爆出兩人婚外情，且因黃樂與中國國安部有聯繫，使事件升級為美國國安危機。",
+        "影片稱黃仁勳坦承不忠並離開輝達，馬斯克、川普等名人公開聲援，12 月初將舉行美國國會聽證會。"
+      ],
+      "mentioned_symbols": [
+        "NVDA",
+        "輝達"
+      ],
+      "is_market_related": true,
+      "model": "gemini-3-flash-preview"
     }
   ],
-  "skipped_expired_codes": []
+  "skipped_expired_codes": [
+    "Df1wgHNibXP"
+  ]
 }
