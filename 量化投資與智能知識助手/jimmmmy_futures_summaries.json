@@ -2,7 +2,7 @@
   "handle": "jimmmmy_futures",
   "profile_url": "https://www.instagram.com/jimmmmy_futures/reels/",
   "retention_days": 30,
-  "updated_at": "2026-12-23 21:45",
+  "updated_at": "2026-12-24 21:50",
   "items": [
     {
       "shortcode": "DhNOrkiiMg0",
@@ -226,31 +226,10 @@
       ],
       "is_market_related": true,
       "model": "gemini-3-flash-preview"
-    },
-    {
-      "shortcode": "DgFND1Oio0Z",
-      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgFND1Oio0Z/",
-      "published_at": "2026-11-23 18:50",
-      "published_date": "2026-11-23",
-      "added_date": "2026-12-22",
-      "duration_sec": 0,
-      "caption": "仁勳黃黃",
-      "title": "黃仁勳與黃樂事件懶人包：晶片走私與國安爭議",
-      "summary_bullets": [
-        "去年 6 月中國商人黃樂因公司 Megaspeed 涉嫌繞道星馬採購輝達 AI 晶片規避美國出口管制，於新加坡遭扣押護照。",
-        "做空機構 Culper Research 於今年 5 月發布 40 頁報告，揭露晶片走私鏈並指稱黃仁勳與黃樂關係親密。",
-        "影片提到 11 月爆出兩人婚外情，且因黃樂與中國國安部有聯繫，使事件升級為美國國安危機。",
-        "影片稱黃仁勳坦承不忠並離開輝達，馬斯克、川普等名人公開聲援，12 月初將舉行美國國會聽證會。"
-      ],
-      "mentioned_symbols": [
-        "NVDA",
-        "輝達"
-      ],
-      "is_market_related": true,
-      "model": "gemini-3-flash-preview"
     }
   ],
   "skipped_expired_codes": [
-    "Df1wgHNibXP"
+    "Df1wgHNibXP",
+    "DgFND1Oio0Z"
   ]
 }
