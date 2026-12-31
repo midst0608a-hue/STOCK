@@ -716,3 +716,38 @@
 [21:45:26]   ☁️ 已同步複製至：G:\我的雲端硬碟\每日籌碼雷達報表\籌碼雷達20261230.xlsx
 [21:45:26]   ☁️ 已同步複製至：C:\Users\midst\Downloads\每日籌碼雷達報表\籌碼雷達20261230.xlsx
 [21:45:26] 摘要：快照 2026-12-30｜台股 39,075.91（+0.78%）區間 50.1%｜VIX 15.59｜P/C 最新 2026-12-30 未平倉 45.84%｜M1B-M2 最新 2026-10 -0.04
+=== 2026-12-31 21:45 ===
+[21:45:03] === 開始總經整合流程（20261231）｜STOCK 資料夾：c:\Users\midst\OneDrive\桌面\youanalysis_notes\STOCK\量化投資與智能知識助手 ===
+[21:45:04] Git pull：成功 —  * branch            main       -> FETCH_HEAD
+[21:45:05] 市場話題：來源=Drive topics_latest.md，日期=2026-12-31，共 8 則，已存 topics_2026-12-31.md 並隨 Daily macro update 推送
+[21:45:06] TAIFEX P/C：成功：補進 1 列（2026-12-31 至 2026-12-31），最新 2026-12-31 未平倉 P/C 54.12%、成交量 P/C 101.25%
+[21:45:06] 執行 macro_dashboard.py（國際盤勢/VIX/匯率）...
+[21:45:08]   
+[21:45:08]   提醒：此表只呈現數據與位置，不構成買賣建議。
+[21:45:08]   已存：c:\Users\midst\OneDrive\桌面\youanalysis_notes\STOCK\量化投資與智能知識助手\macro_snapshot.csv、c:\Users\midst\OneDrive\桌面\youanalysis_notes\STOCK\量化投資與智能知識助手\macro_snapshot.md
+[21:45:08] 執行 macro_chart.py（台股布林圖）...
+[21:45:10]   已存：c:\Users\midst\OneDrive\桌面\youanalysis_notes\STOCK\量化投資與智能知識助手\twii_bollinger.png
+[21:45:10]   台股加權 ^TWII 2026-12-31 收 38,835.27，20日高 42,043.09，20日低 36,102.06，區間位置 46.0%
+[21:45:10]   布林上軌 41,264.13，布林下軌 35,731.28，月線 38,497.70
+[21:45:10] 執行 options_m2_charts.py（選擇權 P/C 與 M2 圖）...
+[21:45:11]   M1B-M2 最新 2026-10：
+[21:45:11]     M1B 年增率 7.08%，M2 7.11%，M1B-M2 -0.04 百分點，前值 -0.04，差 +0.00 百分點
+[21:45:11]   已存：c:\Users\midst\OneDrive\桌面\youanalysis_notes\STOCK\量化投資與智能知識助手\m2_m1b.png
+[21:45:11] 執行 taifex_oi_chart.py（選擇權 OI 履約價分布圖）...
+[21:45:13]   成功：取得 20261230 TXO 未平倉快照（1302 列），已存至 oi_20261230.csv｜週選 202612W5 (有效撐=37000P, 有效壓=39000C)｜月選 202701 (有效撐=37000P, 有效壓=42000C)
+[21:45:13] 執行 build_macro_dashboard.py（重組一頁式總經 HTML）...
+[21:45:13]   已存：c:\Users\midst\OneDrive\桌面\youanalysis_notes\STOCK\量化投資與智能知識助手\macro_dashboard_integrated.html（575,654 字元）
+[21:45:13]   台股 38835.27｜VIX 17.95｜P/C 未平倉 54.12%（差 8.28）｜M1B-M2 -0.04
+[21:45:13] 開啟雷達 Excel 進行整合：C:\Temp\籌碼雷達報表\籌碼雷達20261231.xlsx
+[21:45:14] 市場話題：2026-12-31，寫入 8 則通過二家媒體確認話題
+[21:45:14] 紅綠選股布林分析：總覽看板無 🔴合買 / 🟢合賣標的
+[21:45:14] ✅ 已完成寫入 6 個總經與整合分頁＋總覽看板網頁超連結：C:\Temp\籌碼雷達報表\籌碼雷達20261231.xlsx
+[21:45:14] 執行 ig_video_monitor.py（追蹤 @jimmmmy_futures IG 影片（近30天疊加））...
+[21:45:24]   📱 掃描 @jimmmmy_futures 共 10 支 Reels，取得 0 支近 30 天新片
+[21:45:24]   ✅ @jimmmmy_futures 影片追蹤完成：新增 0 支、淘汰滿 30 天 0 支、目前日報累積 7 支
+[21:45:24] 🌐 已產出互動戰情日報並同步至 GitHub Pages 目錄：https://midst0608a-hue.github.io/STOCK/daily/20261231.html
+[21:45:24]   ☁️ 已同步複製至：C:\Users\midst\OneDrive\桌面\youanalysis_notes\籌碼雷達20261231.xlsx
+[21:45:24]   ☁️ 已同步複製至：C:\Users\midst\OneDrive\桌面\youanalysis_notes\每日籌碼\籌碼雷達20261231.xlsx
+[21:45:24]   ☁️ 已同步複製至：G:\我的雲端硬碟\每日籌碼雷達報表\籌碼雷達20261231.xlsx
+[21:45:24]   ☁️ 已同步複製至：C:\Users\midst\Downloads\每日籌碼雷達報表\籌碼雷達20261231.xlsx
+[21:45:24] 摘要：快照 2026-12-31｜台股 38,835.27（-0.62%）區間 46.0%｜VIX 17.95｜P/C 最新 2026-12-31 未平倉 54.12%｜M1B-M2 最新 2026-10 -0.04
