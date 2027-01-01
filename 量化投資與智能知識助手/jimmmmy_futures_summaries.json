@@ -2,7 +2,7 @@
   "handle": "jimmmmy_futures",
   "profile_url": "https://www.instagram.com/jimmmmy_futures/reels/",
   "retention_days": 30,
-  "updated_at": "2026-12-31 21:45",
+  "updated_at": "2027-01-01 21:45",
   "items": [
     {
       "shortcode": "DhNOrkiiMg0",
@@ -176,37 +176,12 @@
       ],
       "is_market_related": true,
       "model": "gemini-3-flash-preview"
-    },
-    {
-      "shortcode": "DgZ4mSXiJ2Y",
-      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgZ4mSXiJ2Y/",
-      "published_at": "2026-12-01 19:35",
-      "published_date": "2026-12-01",
-      "added_date": "2026-12-22",
-      "duration_sec": 0,
-      "caption": "Bloom Enengy",
-      "title": "SpaceX 採用燃料電池，帶動台股相關供應鏈",
-      "summary_bullets": [
-        "SpaceX 計劃採用 Bloom Energy (BE) 燃料電池系統，發電量相當於 4 座傳統核反應爐。",
-        "美股 Bloom Energy 股價受消息激勵大漲約 20%，同步帶動台灣供應鏈表現。",
-        "高力 (8996) 供應燃料電池熱反應機構件，負責耐高溫金屬盒與散熱技術。",
-        "康舒 (6282) 為逆變器全球獨家供應商，負責將燃料電池直流電轉為交流電。",
-        "宏致 (3605) 提供高功率連接線與耐高溫重型電線，用於機櫃發電模組電力傳輸。",
-        "影片提及馬斯克近期動作頻繁，市場傳出 SpaceX 可能與特斯拉合併的消息。"
-      ],
-      "mentioned_symbols": [
-        "Bloom Energy (BE)",
-        "高力 8996",
-        "康舒 6282",
-        "宏致 3605"
-      ],
-      "is_market_related": true,
-      "model": "gemini-3-flash-preview"
     }
   ],
   "skipped_expired_codes": [
     "Df1wgHNibXP",
     "DgFND1Oio0Z",
-    "DgHyIgKiOat"
+    "DgHyIgKiOat",
+    "DgZ4mSXiJ2Y"
   ]
 }
