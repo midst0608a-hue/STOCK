@@ -2,7 +2,7 @@
   "handle": "jimmmmy_futures",
   "profile_url": "https://www.instagram.com/jimmmmy_futures/reels/",
   "retention_days": 30,
-  "updated_at": "2027-01-01 21:45",
+  "updated_at": "2027-01-02 21:45",
   "items": [
     {
       "shortcode": "DhNOrkiiMg0",
@@ -152,36 +152,13 @@
       ],
       "is_market_related": true,
       "model": "gemini-3-flash-preview"
-    },
-    {
-      "shortcode": "DgcUwPyiOU3",
-      "url": "https://www.instagram.com/jimmmmy_futures/reel/DgcUwPyiOU3/",
-      "published_at": "2026-12-02 18:20",
-      "published_date": "2026-12-02",
-      "added_date": "2026-12-22",
-      "duration_sec": 59,
-      "caption": "零股新制",
-      "title": "12月7日零股交易新制重點整理",
-      "summary_bullets": [
-        "零股交易時間調整：委託時間提前至 08:30，開盤時間由 09:10 提前至 09:00 與大盤同步。",
-        "新增「暫緩開盤」機制：開盤前 1 分鐘模擬成交價漲跌逾 3.5% 或取消委託量達 30% 以上，將延後 2 分鐘開盤。",
-        "盤中撮合頻率維持每 5 秒一次，與現行制度相同。",
-        "講者分析，由於零股與整股市場獨立，若發生一邊開盤一邊暫緩，可能產生折溢價的交易機會。"
-      ],
-      "mentioned_symbols": [
-        "元大台灣50 0050",
-        "緯穎 6669",
-        "材料-KY 3661",
-        "祥碩 5269"
-      ],
-      "is_market_related": true,
-      "model": "gemini-3-flash-preview"
     }
   ],
   "skipped_expired_codes": [
     "Df1wgHNibXP",
     "DgFND1Oio0Z",
     "DgHyIgKiOat",
-    "DgZ4mSXiJ2Y"
+    "DgZ4mSXiJ2Y",
+    "DgcUwPyiOU3"
   ]
 }
